@@ -193,6 +193,171 @@
 .rc-moment .rc-spell-img { width: 40px; height: 40px; }
 .rc-moment-hint { font-size: 12px; color: var(--muted-2); max-width: 180px; text-align: right; }
 
+/* ── Loot picked up at the end ───────────────────────────────────────── */
+
+.rc-loot { margin-top: 12px; padding: 16px 20px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+.rc-loot-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.rc-loot-title { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rc-loot-who { font-size: 13px; color: var(--muted); }
+.rc-loot-sums { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+.rc-loot-sums .num { font-size: 18px; color: var(--text); }
+.rc-loot-kamas .num { color: var(--warn); }
+.rc-loot-items {
+  margin: 14px 0 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px;
+}
+.rc-loot-item {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 10px 4px 4px;
+  border-radius: 8px; background: var(--bg-well);
+}
+.rc-loot-img { display: block; flex-shrink: 0; width: 32px; height: 32px; object-fit: contain; }
+.rc-loot-img.missing { border-radius: 6px; background: repeating-linear-gradient(45deg, #1f2a31 0 4px, #182127 4px 8px); }
+img.rc-loot-img.missing { content: url("data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="); }
+.rc-loot-qty { font-size: 13px; color: var(--muted); }
+.rc-loot-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.rc-loot-item { width: 100%; border: none; color: inherit; text-align: left; cursor: pointer; }
+button.rc-loot-item:hover { background: var(--surface-edit); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.rc-loot-item.farmed, .rc-loot-item.farmed:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.rc-loot-add { margin-left: auto; flex-shrink: 0; font-size: 16px; font-weight: 600; line-height: 1; color: var(--muted-3); opacity: 0; }
+button.rc-loot-item:hover .rc-loot-add, button.rc-loot-item:focus-visible .rc-loot-add { opacity: 1; color: var(--accent); }
+.rc-loot-hint { margin: 10px 0 0; font-size: 12px; color: var(--muted-3); }
+.rc-farm-head-end { display: flex; align-items: flex-end; gap: 20px; flex-shrink: 0; }
+.rc-loot-farm {
+  margin-left: auto; flex-shrink: 0; padding: 0 6px; border-radius: 999px; background: var(--accent);
+  font-size: 10px; font-weight: 700; line-height: 16px; color: var(--accent-ink); text-transform: uppercase;
+}
+
+/* ── Farm list ───────────────────────────────────────────────────────── */
+
+.rc-farm-entry {
+  width: 100%; display: flex; flex-direction: column; gap: 7px; padding: 12px 10px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface); text-align: left;
+}
+.rc-farm-entry:hover { border-color: var(--border-strong); }
+.rc-farm-entry[aria-current="page"] { border-color: var(--accent); background: var(--surface-edit); }
+.rc-farm-entry-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rc-farm-entry-title { font-size: 14px; font-weight: 600; }
+.rc-farm-entry .num { font-size: 14px; color: var(--accent); }
+.rc-farm-track, .rc-farm-total { display: block; height: 6px; border-radius: 3px; background: var(--bg-well); overflow: hidden; }
+.rc-farm-track > span, .rc-farm-total > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.rc-farm-total { height: 10px; border-radius: 5px; }
+.rc-farm-track.big { height: 8px; border-radius: 4px; }
+
+.rc-farm-add { display: flex; gap: 8px; align-items: center; }
+.rc-farm-pick { position: relative; flex-grow: 1; min-width: 0; }
+.rc-farm-pick .input { width: 100%; }
+.rc-farm-qty { width: 96px; }
+.rc-farm-suggest-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#farm-suggest li { align-items: center; }
+
+.rc-farm-for { font-size: 12px; color: var(--muted-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* A crafted item picked: its rarities and what it takes. */
+#farm-recipe:empty { display: none; }
+.rc-recipe { padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.rc-recipe-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.rc-rarities { display: flex; gap: 6px; flex-wrap: wrap; }
+.rc-rarity {
+  display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600;
+}
+.rc-rarity:hover { color: var(--text); }
+.rc-rarity.on { border-color: var(--rarity); color: var(--rarity); background: color-mix(in srgb, var(--rarity) 12%, transparent); }
+.rc-rarity-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--rarity); }
+.rc-recipe-opt { display: flex; align-items: center; gap: 7px; margin-left: auto; font-size: 13px; color: var(--muted); cursor: pointer; }
+.rc-recipe-opt input { accent-color: var(--accent); }
+.rc-recipe-items { margin-top: 8px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.rc-recipe-sub { margin: 14px 0 0; }
+.rc-recipe-none { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+/* A version with no recipe (a drop): dashed. */
+.rc-rarity.drop { border-style: dashed; }
+/* Marked as already had: dimmed, struck, out of what's added. */
+.rc-recipe-item.owned { opacity: 0.55; box-shadow: inset 3px 0 0 var(--muted-3); }
+.rc-recipe-item.owned .rc-loot-name { text-decoration: line-through; color: var(--muted-2); }
+.rc-owned-mark {
+  margin-left: auto; flex-shrink: 0; padding: 0 6px; border-radius: 999px; border: 1px solid var(--muted-3);
+  font-size: 10px; font-weight: 600; line-height: 15px; color: var(--muted); text-transform: uppercase;
+}
+.rc-recipe-item { box-shadow: inset 3px 0 0 var(--rarity); }
+.rc-recipe-item .rc-loot-name { color: color-mix(in srgb, var(--rarity) 45%, var(--text)); }
+.rc-recipe-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+.rc-recipe-actions .rc-loot-hint { margin: 0; }
+
+.rc-owned-mark.off { border-style: dashed; opacity: 0.7; }
+.rc-recipe-item.final { box-shadow: inset 3px 0 0 var(--rarity), inset 0 0 0 1px color-mix(in srgb, var(--rarity) 40%, transparent); }
+.rc-final-mark {
+  margin-left: auto; flex-shrink: 0; padding: 0 6px; border-radius: 999px; background: var(--rarity);
+  font-size: 10px; font-weight: 700; line-height: 16px; color: #111; text-transform: uppercase;
+}
+
+/* The resources a recipe takes: how many, and how many are already had. */
+.rc-res-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px; }
+.rc-res {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px 4px 4px; border-radius: 8px;
+  background: var(--bg-well); box-shadow: inset 3px 0 0 var(--rarity);
+}
+.rc-res-name { flex-grow: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--rarity) 45%, var(--text)); }
+.rc-res-need { font-size: 13px; color: var(--text); }
+.rc-res-have { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted-2); }
+.rc-res-have .input { width: 64px; height: 28px; text-align: right; }
+.rc-res-left { width: 64px; text-align: right; font-size: 12px; color: var(--muted); }
+.rc-res.owned { opacity: 0.6; }
+.rc-res.owned .rc-res-name { text-decoration: line-through; }
+.rc-res.owned .rc-res-left { color: var(--accent); }
+
+/* The items to craft, above the resources. */
+.rc-goals { display: flex; flex-direction: column; gap: 8px; }
+.rc-goal-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.rc-goal {
+  display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 12px;
+  background: var(--surface); border: 1px solid color-mix(in srgb, var(--rarity) 35%, transparent);
+  box-shadow: inset 3px 0 0 var(--rarity);
+}
+.rc-goal .rc-farm-name { color: color-mix(in srgb, var(--rarity) 55%, var(--text)); }
+.rc-goal.done .rc-farm-pct { color: var(--accent); }
+.rc-goal { flex-direction: column; align-items: stretch; gap: 0; }
+.rc-goal-head { display: flex; align-items: center; gap: 14px; }
+.rc-goal-fold {
+  flex-grow: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0;
+  border: none; background: transparent; color: inherit; text-align: left; cursor: pointer;
+}
+.rc-goal-chevron { flex-shrink: 0; width: 12px; color: var(--muted-2); transition: transform 0.15s ease; }
+.rc-goal.open .rc-goal-chevron { transform: rotate(90deg); }
+.rc-goal-res {
+  margin: 12px 0 2px 24px; padding: 10px 0 0; list-style: none; border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 6px 16px;
+}
+.rc-goal-res-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rc-goal-res-item .rc-res-name { flex: 0 1 150px; color: var(--text); }
+.rc-goal-res-item .rc-farm-track { flex-grow: 1; min-width: 30px; }
+.rc-goal-res-item .rc-farm-num { width: 70px; height: 28px; }
+.rc-goal-need { width: 56px; font-size: 12px; color: var(--muted); }
+.rc-goal-res-item.done .rc-goal-need { color: var(--accent); }
+.rc-farm-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; align-self: flex-start; }
+.rc-farm-toggle input { accent-color: var(--accent); }
+.rc-link { padding: 0; border: none; background: none; font-size: 12px; color: var(--muted-2); text-decoration: underline; cursor: pointer; }
+.rc-link:hover { color: var(--accent); }
+
+.rc-farm-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.rc-farm-item {
+  display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 12px;
+  background: var(--surface); border: 1px solid transparent;
+}
+.rc-farm-item.done { border-color: rgba(67, 209, 193, 0.35); }
+.rc-farm-item.done .rc-farm-pct { color: var(--accent); }
+.rc-farm-body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.rc-farm-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rc-farm-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-farm-pct { font-size: 13px; color: var(--muted); }
+.rc-farm-counts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.rc-farm-num { width: 84px; text-align: right; }
+.rc-farm-sep { color: var(--muted-3); }
+.rc-farm-del {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px;
+  border: 1px solid var(--border-strong); background: transparent; color: var(--muted);
+}
+.rc-farm-del:hover { color: var(--err); border-color: var(--err); }
+
 /* Running total curve and target picker. */
 .rc-curve { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--surface); }
 .rc-curve-svg { width: 100%; height: 150px; display: block; }
@@ -214,3 +379,88 @@
 .rc-curve-plot { cursor: pointer; }
 .rc-curve-scrub { display: flex; align-items: center; gap: 10px; }
 .rc-curve-slider { flex-grow: 1; accent-color: var(--accent); }
+.rc-farm-switch { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+/* Importing a build from a builder's link. */
+.rc-import { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.rc-import-head { display: flex; flex-direction: column; gap: 8px; }
+.rc-import-build { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; font-size: 14px; }
+.rc-import-tools { display: flex; gap: 12px; margin-left: auto; }
+.rc-import-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 6px; }
+.rc-import-item {
+  display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 10px 6px 8px; border-radius: 9px;
+  background: var(--bg-well); box-shadow: inset 3px 0 0 var(--rarity);
+}
+.rc-import-item input[type="checkbox"] { accent-color: var(--accent); flex-shrink: 0; }
+.rc-import-item.off { opacity: 0.5; }
+.rc-import-item.unknown { opacity: 0.6; box-shadow: none; }
+.rc-import-text { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc-import-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--rarity) 50%, var(--text)); }
+.rc-import-meta { font-size: 12px; color: var(--muted-2); }
+.rc-import-drop { flex-shrink: 0; font-size: 12px; color: var(--muted-2); }
+.rc-import-mode { flex-shrink: 0; }
+.rc-import-mode button { height: 28px; padding: 0 10px; font-size: 12px; }
+.rc-import-mode button[aria-checked="true"] { background: var(--seg-on); color: var(--text); }
+
+/* An imported build, with what came from it. */
+.rc-build {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+.rc-build.done { border-color: var(--accent); }
+.rc-build-head { display: flex; align-items: center; gap: 16px; }
+.rc-build-text { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc-build-name { font-family: var(--font-display); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-build-meta { font-size: 12px; color: var(--muted); }
+.rc-build-pct { font-size: 20px; }
+.rc-build.done .rc-build-pct { color: var(--accent); }
+.rc-build .rc-goal, .rc-build .rc-farm-item { background: var(--surface); }
+
+/* Folding a build: its head is a button. */
+.rc-build-head { cursor: pointer; border-radius: 10px; }
+.rc-build-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.rc-build:not(.closed) > .rc-build-head .rc-goal-chevron { transform: rotate(90deg); }
+.rc-build.closed { gap: 8px; }
+
+/* "Masquer": out of the farm window, dimmed here. */
+.rc-eye {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 7px;
+  border: 1px solid var(--border-strong); background: transparent; color: var(--muted);
+}
+.rc-eye:hover { color: var(--text); border-color: var(--muted-3); }
+.rc-eye.off { color: var(--muted-3); border-style: dashed; }
+.is-hidden > :not(.rc-farm-switch):not(.rc-eye):not(.rc-goal-head),
+.is-hidden > .rc-goal-head > :not(.rc-farm-switch) { opacity: 0.5; }
+.rc-hidden-tag {
+  margin-left: 8px; padding: 0 6px; border-radius: 999px; border: 1px dashed var(--muted-3);
+  font-size: 9.5px; letter-spacing: 0.04em; color: var(--muted-2);
+}
+
+/* Drag and drop. */
+.rc-grip {
+  flex-shrink: 0; width: 10px; height: 22px; cursor: grab; opacity: 0.45;
+  background: radial-gradient(circle, var(--muted-2) 1.2px, transparent 1.6px) 0 0 / 5px 5px;
+}
+[data-drag-kind]:hover .rc-grip { opacity: 0.9; }
+.rc-farm-item[data-drag-kind], .rc-goal[data-drag-kind] { touch-action: none; }
+.rc-dragging, .rc-dragging * { cursor: grabbing !important; user-select: none; }
+.rc-drop-zone { display: flex; flex-direction: column; gap: 8px; border-radius: 12px; transition: background 0.15s, box-shadow 0.15s; }
+.rc-dragging .rc-drop-zone { outline: 1px dashed var(--border-strong); outline-offset: 4px; }
+.rc-dragging .rc-drop-zone.over { background: color-mix(in srgb, var(--accent) 7%, transparent); outline: 1px solid var(--accent); }
+/* Empty lists still take a drop while dragging. */
+.rc-dragging [data-list]:empty { min-height: 44px; border-radius: 10px; border: 1px dashed var(--border-strong); }
+.rc-drop-hint { margin: 0; padding: 12px; border-radius: 10px; border: 1px dashed var(--border-strong); font-size: 12px; color: var(--muted-2); text-align: center; }
+.rc-dragging .rc-drop-hint { display: none; }
+/* Where the row will land. */
+.rc-drag-gap { opacity: 0.35; outline: 1px dashed var(--accent); outline-offset: -1px; }
+.rc-drag-gap > * { visibility: hidden; }
+/* The row in hand. */
+.rc-drag-ghost {
+  position: fixed; z-index: 50; margin: 0; pointer-events: none; list-style: none;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--accent);
+  will-change: transform;
+}
+.rc-drag-ghost.settling { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+@media (prefers-reduced-motion: reduce) {
+  .rc-drag-ghost { transition: none !important; }
+}

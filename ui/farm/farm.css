@@ -1,0 +1,77 @@
+/* The "Suivi du farm" window — on top of settings.css (fonts, colours, buttons). */
+
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); overflow: hidden; }
+
+.num { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cap { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-2); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.fm { height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 0; box-sizing: border-box; }
+
+.fm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fm-total { display: flex; align-items: baseline; gap: 10px; }
+.fm-total .num { font-size: 22px; line-height: 1; }
+.fm-total .num.done { color: var(--accent); }
+.fm-pin {
+  display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px;
+  border: 1px solid var(--border-strong); background: transparent; color: var(--muted-3);
+}
+.fm-pin[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+.fm-bar { height: 6px; border-radius: 3px; background: var(--bg-well); overflow: hidden; flex-shrink: 0; }
+.fm-bar > span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width 0.4s ease; }
+
+.fm-grid {
+  margin: 0; padding: 0 0 12px; list-style: none; overflow-y: auto; flex-grow: 1;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 10px 6px; align-content: start;
+}
+
+.fm-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fm-ring { position: relative; width: 60px; height: 60px; }
+.fm-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.fm-ring circle { fill: none; stroke-width: 4; }
+.fm-ring-bg { stroke: var(--bg-well); }
+.fm-ring-fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 0.5s ease; }
+.fm-tile:not(.done) .fm-ring-fill { stroke: #7fb8ff; }
+.fm-icon { position: absolute; left: 12px; top: 12px; width: 36px; height: 36px; object-fit: contain; image-rendering: auto; }
+.fm-icon.missing { border-radius: 50%; background: repeating-linear-gradient(45deg, #1f2a31 0 4px, #182127 4px 8px); }
+img.fm-icon.missing { content: url("data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="); }
+.fm-check {
+  position: absolute; right: -1px; bottom: -1px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
+}
+.fm-pct { font-size: 13px; }
+.fm-tile.done .fm-pct { color: var(--accent); }
+.fm-count { font-size: 11px; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+
+/* A count that just went up. */
+.fm-tile.bump .fm-ring { animation: fm-bump 0.6s ease; }
+@keyframes fm-bump {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-tile.bump .fm-ring { animation: none; }
+  .fm-bar > span, .fm-ring-fill { transition: none; }
+}
+
+.fm-tile { outline: none; border-radius: 10px; cursor: default; }
+.fm-tile:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+/* An item to craft: its ring in its rarity's colour until done. */
+.fm-tile.goal:not(.done) .fm-ring-fill { stroke: var(--rarity); }
+.fm-tile.goal .fm-ring-bg { stroke: color-mix(in srgb, var(--rarity) 18%, var(--bg-well)); }
+
+/* The hovered tile's name. */
+.fm-tip {
+  position: fixed; z-index: 20; max-width: min(260px, calc(100vw - 12px)); padding: 8px 10px; border-radius: 8px;
+  border: 1px solid var(--border-strong); background: var(--surface-edit); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  display: flex; flex-direction: column; gap: 3px; pointer-events: none;
+}
+.fm-tip[hidden] { display: none; }
+.fm-tip-name { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.fm-tip-detail { font-size: 12px; color: var(--muted); }
+.fm-tip-left { font-size: 11px; color: var(--muted-2); line-height: 1.4; }
+
+.fm-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 8px; font-size: 13px; color: var(--muted); text-align: center; }

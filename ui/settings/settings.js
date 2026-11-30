@@ -951,7 +951,18 @@ function renderUpdateStatus(payload) {
 $('update-check-btn').addEventListener('click', () => api.checkForUpdates());
 $('app-version').addEventListener('click', () => api.showWhatsNew());
 $('open-changelog').addEventListener('click', () => api.showWhatsNew());
+// Not Ankama's: said at the bottom of every page.
+const LEGAL_NOTE = 'Application non officielle, non affiliée à Ankama. WAKFU est une marque d’Ankama. '
+  + 'Les illustrations et données du jeu restent sa propriété.';
+document.querySelectorAll('main.view').forEach((view) => {
+  const note = document.createElement('p');
+  note.className = 'legal-note';
+  note.textContent = LEGAL_NOTE;
+  view.append(note);
+});
+
 $('open-recap').addEventListener('click', () => api.showRecap());
+$('open-farm').addEventListener('click', () => api.showFarmList());
 api.hasUnseenFights().then((unseen) => { $('recap-new').hidden = !unseen; });
 api.onUnseenFights((unseen) => { $('recap-new').hidden = !unseen; });
 api.onUpdateStatus(renderUpdateStatus);

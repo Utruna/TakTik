@@ -11,3 +11,7 @@ draft/
 src-tauri/target/
 src-tauri/gen/
 secret/
+target/
+
+# Builders compiled in locally only (see src-tauri/src/build_import.rs).
+src-tauri/src/extra_builders.rs

@@ -742,3 +742,9 @@ legend.field-label { margin-bottom: 8px; }
   width: 34px; height: 34px; border-radius: 8px; border: none;
   background: transparent; color: #3a474e; display: grid; place-items: center;
 }
+
+/* Not Ankama's: said at the bottom of every page (settings.js). */
+.legal-note { margin: auto 0 0; padding-top: 8px; font-size: 11px; line-height: 1.45; color: var(--muted-3); }
+/* The recap and farm list buttons, together, never squeezed. */
+.side-actions { display: flex; flex-direction: column; gap: 8px; }
+.sidebar > * { flex-shrink: 0; }

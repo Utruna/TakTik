@@ -7,11 +7,19 @@
 //! Its icons are served as `assets/pack/spells/<id>.png`, by every window and
 //! the OBS overlay alike: `PackAssets` puts them in front of the files
 //! embedded in the exe.
+//!
+//! The pack also names the game's items (name -> icon id), for the loot shown
+//! in the recap. Item icons are far too many to ship in pack.json: each is a
+//! file of the branch (`items/<id>.png`), downloaded the first time a looted
+//! item needs it and kept in `<pack>/items/`, served as
+//! `assets/pack/items/<id>.png`.
 
 use base64::Engine;
 use serde_json::{Map, Value};
 use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 use tauri::utils::assets::{AssetKey, AssetsIter, CspHash};
 use tauri::{App, Assets, Runtime};
@@ -23,6 +31,9 @@ const PACK_URL: &str = "https://raw.githubusercontent.com/Utruna/wakfu-combo-ove
 const DIR_NAME: &str = "icon-pack";
 const ASSET_PREFIX: &str = "assets/pack/";
 const SPELLS_FILE: &str = "spells.json";
+const ITEMS_FILE: &str = "items.json";
+const CRAFTS_FILE: &str = "crafts.json";
+const ITEMS_DIR: &str = "items";
 const VERSION_FILE: &str = "version.txt";
 /// The pack is a few MB; anything far bigger isn't it.
 const MAX_PACK_BYTES: usize = 64 * 1024 * 1024;
@@ -37,6 +48,29 @@ pub fn spell_icon_path(icon_id: u64) -> String {
     format!("{ASSET_PREFIX}spells/{icon_id}.png")
 }
 
+/// The icon path the recap gives a looted item.
+pub fn item_icon_path(icon_id: u64) -> String {
+    format!("{ASSET_PREFIX}{ITEMS_DIR}/{icon_id}.png")
+}
+
+/// The cached pack's items: name -> icon id. Empty when there's no (readable)
+/// pack, or one from before items were added.
+pub fn load_items(pack_dir: &Path) -> HashMap<String, u64> {
+    let Ok(text) = std::fs::read_to_string(pack_dir.join(ITEMS_FILE)) else { return HashMap::new() };
+    let table: Map<String, Value> = serde_json::from_str(&text).unwrap_or_default();
+    table.into_iter().filter_map(|(name, id)| Some((name, id.as_u64()?))).collect()
+}
+
+/// The cached pack's recipes (see catalog::Crafts::from_json). Empty when
+/// there's no pack, or one from before recipes were added.
+pub fn load_crafts(pack_dir: &Path) -> crate::catalog::Crafts {
+    let value = std::fs::read_to_string(pack_dir.join(CRAFTS_FILE))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .unwrap_or(Value::Null);
+    crate::catalog::Crafts::from_json(&value)
+}
+
 /// The cached pack's spells: class -> spell name -> icon id, only for the
 /// classes the app knows. None when there's no (readable) pack.
 pub fn load_spells(pack_dir: &Path) -> Option<Map<String, Value>> {
@@ -49,14 +83,67 @@ fn known_class(class: &str) -> bool {
     class == SHARED_SPELLS_CLASS || CLASSES.contains(&class)
 }
 
-/// `spells/<digits>.png`, the only kind of file a pack holds.
+/// `spells/<digits>.png` or `items/<digits>.png`, the only kinds of file a
+/// pack holds.
 fn pack_file(pack_dir: &Path, key: &str) -> Option<PathBuf> {
-    let name = key.trim_start_matches('/').strip_prefix(ASSET_PREFIX)?.strip_prefix("spells/")?;
+    let rest = key.trim_start_matches('/').strip_prefix(ASSET_PREFIX)?;
+    let (folder, name) = rest.split_once('/')?;
+    if folder != "spells" && folder != ITEMS_DIR {
+        return None;
+    }
     let id = name.strip_suffix(".png")?;
     if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    Some(pack_dir.join("spells").join(name))
+    Some(pack_dir.join(folder).join(name))
+}
+
+/// Item icons already asked for this session (downloaded, on their way, or
+/// missing from the branch): never asked twice.
+static REQUESTED_ITEMS: LazyLock<Mutex<HashSet<u64>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
+
+/// Downloads the icons of these items that aren't cached yet, in the
+/// background; `done` runs once some arrived (to redraw what shows them).
+pub fn fetch_item_icons(pack_dir: &Path, icon_ids: impl IntoIterator<Item = u64>, done: impl FnOnce() + Send + 'static) {
+    let dir = pack_dir.join(ITEMS_DIR);
+    let wanted: Vec<u64> = {
+        let Ok(mut requested) = REQUESTED_ITEMS.lock() else { return };
+        icon_ids
+            .into_iter()
+            .filter(|id| !dir.join(format!("{id}.png")).is_file() && requested.insert(*id))
+            .collect()
+    };
+    if wanted.is_empty() {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        if rustls::crypto::CryptoProvider::get_default().is_none() {
+            let _ = rustls::crypto::ring::default_provider().install_default();
+        }
+        let Ok(client) = reqwest::Client::builder().timeout(TIMEOUT).build() else { return };
+        let mut any = false;
+        for id in wanted {
+            match fetch(&client, &format!("{ITEMS_DIR}/{id}.png")).await {
+                // Only a PNG is kept (not an error page).
+                Ok(png) if png.starts_with(b"\x89PNG") => {
+                    let path = dir.join(format!("{id}.png"));
+                    let tmp = dir.join(format!("{id}.png.tmp"));
+                    let written = std::fs::create_dir_all(&dir)
+                        .and_then(|()| std::fs::write(&tmp, &png))
+                        .and_then(|()| std::fs::rename(&tmp, &path));
+                    match written {
+                        Ok(()) => any = true,
+                        Err(error) => eprintln!("[icon_pack] Item icon {id}: {error}"),
+                    }
+                }
+                Ok(_) => eprintln!("[icon_pack] Item icon {id}: not a PNG"),
+                Err(error) => eprintln!("[icon_pack] Item icon {error}"),
+            }
+        }
+        if any {
+            done();
+        }
+    });
 }
 
 /// Puts the cached pack's icons in front of the exe's embedded files, for the
@@ -157,7 +244,8 @@ async fn fetch(client: &reqwest::Client, file: &str) -> Result<Vec<u8>, String> 
 /// halfway leaves the previous pack whole. Returns the installed version.
 ///
 /// pack.json: `{ "version": "…", "spells": { class: { name: iconId } },
-/// "icons": { iconId: "<base64 png>" } }`.
+/// "icons": { iconId: "<base64 png>" }, "items": { name: iconId },
+/// "crafts": { … } }` ("items" and "crafts" optional). The item icons downloaded so far are kept.
 pub fn install(pack_dir: &Path, pack: &Value) -> Result<String, String> {
     let version = pack.get("version").and_then(Value::as_str).filter(|v| !v.trim().is_empty());
     let version = version.ok_or("pack without a version")?.trim().to_string();
@@ -194,6 +282,17 @@ pub fn install(pack_dir: &Path, pack: &Value) -> Result<String, String> {
 
         let table = serde_json::to_string(&table).map_err(|e| e.to_string())?;
         std::fs::write(staging.join(SPELLS_FILE), table).map_err(|e| e.to_string())?;
+
+        if let Some(items) = pack.get("items").and_then(Value::as_object) {
+            let items: Map<String, Value> =
+                items.iter().filter(|(_, id)| id.as_u64().is_some()).map(|(n, id)| (n.clone(), id.clone())).collect();
+            let items = serde_json::to_string(&items).map_err(|e| e.to_string())?;
+            std::fs::write(staging.join(ITEMS_FILE), items).map_err(|e| e.to_string())?;
+        }
+        if let Some(crafts) = pack.get("crafts").filter(|c| c.is_object()) {
+            let crafts = serde_json::to_string(crafts).map_err(|e| e.to_string())?;
+            std::fs::write(staging.join(CRAFTS_FILE), crafts).map_err(|e| e.to_string())?;
+        }
         std::fs::write(staging.join(VERSION_FILE), &version).map_err(|e| e.to_string())
     })();
     if let Err(error) = written {
@@ -201,6 +300,8 @@ pub fn install(pack_dir: &Path, pack: &Value) -> Result<String, String> {
         return Err(error);
     }
 
+    // Downloaded item icons aren't in pack.json: they move to the new pack.
+    let _ = std::fs::rename(pack_dir.join(ITEMS_DIR), staging.join(ITEMS_DIR));
     let _ = std::fs::remove_dir_all(pack_dir);
     std::fs::rename(&staging, pack_dir).map_err(|e| e.to_string())?;
     Ok(version)
@@ -220,6 +321,9 @@ mod tests {
         assert_eq!(pack_file(dir, "/assets/pack/version.txt"), None);
         assert_eq!(pack_file(dir, "/assets/icons/feca/2282.png"), None);
         assert_eq!(pack_file(dir, "/assets/pack/spells/.png"), None);
+        assert_eq!(pack_file(dir, "/assets/pack/items/13330368.png"), Some(dir.join("items").join("13330368.png")));
+        assert_eq!(pack_file(dir, "/assets/pack/items/../x.png"), None);
+        assert_eq!(pack_file(dir, "/assets/pack/other/1.png"), None);
     }
 
     #[test]
@@ -238,8 +342,18 @@ mod tests {
                 "commun": { "Os à Moelle": 6327 },
             },
             "icons": { "2282": png, "6327": png, "../evil": png },
+            "items": { "Jeton Imparfait": 64920968, "Cassé": "x" },
         });
         assert_eq!(install(&pack_dir, &pack).unwrap(), "1.2.3");
+        let items = load_items(&pack_dir);
+        assert_eq!(items.get("Jeton Imparfait"), Some(&64920968));
+        assert_eq!(items.len(), 1);
+
+        // A downloaded item icon survives the next pack.
+        std::fs::create_dir_all(pack_dir.join(ITEMS_DIR)).unwrap();
+        std::fs::write(pack_dir.join("items/64920968.png"), b"png").unwrap();
+        assert_eq!(install(&pack_dir, &pack).unwrap(), "1.2.3");
+        assert_eq!(std::fs::read(pack_dir.join("items/64920968.png")).unwrap(), b"png");
 
         let spells = load_spells(&pack_dir).unwrap();
         assert_eq!(spells["feca"], json!({ "Goutte": 2282 }));

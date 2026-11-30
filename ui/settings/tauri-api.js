@@ -34,6 +34,7 @@
     getAppVersion: () => invoke('get_app_version'),
     showWhatsNew: () => invoke('show_whats_new'),
     showRecap: () => invoke('show_recap'),
+    showFarmList: () => invoke('show_farm_list'),
     hasUnseenFights: () => invoke('has_unseen_fights'),
     onUnseenFights: (callback) => on('recap:unseen', callback),
     getIngameOverlay: () => invoke('get_ingame_overlay'),

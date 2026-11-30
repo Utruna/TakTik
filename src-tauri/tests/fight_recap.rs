@@ -288,3 +288,50 @@ fn loot_means_victory_and_none_means_defeat() {
     lines.extend(["[Information (combat)] Lueur Pourpre lance le sort Kleptosram", "[Information (combat)] Ogrest: -12 000 PV (Air)", "[FIGHT] End fight with id 42"]);
     assert_eq!(record(&lines)["fights"][0]["victory"], false);
 }
+
+#[test]
+fn records_the_loot_and_kamas_picked_up_at_the_end() {
+    let mut lines = JOIN.to_vec();
+    lines.extend([
+        "[Information (combat)] Lueur Pourpre lance le sort Kleptosram",
+        "[Information (combat)] Ogrest: -12 000 PV (Air)",
+        "[Information (jeu)] Vous avez ramassé 4x Jeton Imparfait .",
+        "[Information (jeu)] Vous avez ramassé 1x Ossements d'Hark Saniss .",
+        // Each hero's share comes on its own line: they add up.
+        "[Information (jeu)] Vous avez ramassé 40x Jeton Imparfait .",
+        "[Information (jeu)] Vous avez ramassé 1x Fragment de Havre-Gemme Déco .",
+        "[Information (jeu)] Vous avez gagné 15 000 kamas.",
+        "[Information (jeu)] Vous avez gagné 89 kamas.",
+        "[FIGHT] End fight with id 42",
+        // Another client's loot, written just after the first one ended the fight.
+        "[Information (jeu)] Vous avez ramassé 2x Chair de Mort-brûlé .",
+        "[Commerce] Quelqu'un : WTS",
+        "[Commerce] Quelqu'un : WTS",
+        "[Commerce] Quelqu'un : WTS",
+        "[Commerce] Quelqu'un : WTS",
+        "[Commerce] Quelqu'un : WTS",
+        // Gathering, long after: not the fight's.
+        "[Information (jeu)] Vous avez ramassé 1x Nénufar de Volubilis .",
+        "[Information (jeu)] Vous avez perdu 11 kamas.",
+    ]);
+    let recap = record(&lines);
+    assert_eq!(recap["fights"].as_array().unwrap().len(), 1);
+    let fight = &recap["fights"][0];
+    assert_eq!(fight["victory"], true);
+    assert_eq!(fight["kamas"], 15_089);
+    let loot: Vec<(String, u64)> = fight["loot"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| (item["name"].as_str().unwrap().to_string(), item["quantity"].as_u64().unwrap()))
+        .collect();
+    let expected = [
+        ("Jeton Imparfait", 44),
+        ("Ossements d'Hark Saniss", 1),
+        ("Fragment de Havre-Gemme Déco", 1),
+        ("Chair de Mort-brûlé", 2),
+    ];
+    assert_eq!(loot, expected.map(|(name, quantity)| (name.to_string(), quantity)));
+    // No icon pack in the tests: no icon.
+    assert_eq!(fight["loot"][0]["icon"], Value::Null);
+}

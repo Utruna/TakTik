@@ -30,6 +30,8 @@ tokio = { version = "1", features = ["rt", "net", "io-util", "sync", "macros", "
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 base64 = "0.23"
+# Gzipped shared builds (already built for Tauri).
+flate2 = "1"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"

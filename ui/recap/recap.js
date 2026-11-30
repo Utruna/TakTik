@@ -42,6 +42,13 @@ const state = {
   turn: null, // turn picked with the curve's slider (null: each player's best)
   armed: null, // fight whose bin waits for its second click
   saveError: null,
+  // or 'farm': the farm list instead of a fight (the window opened from the main one's "Liste de farm").
+  view: window.__RECAP_VIEW__ === 'farm' ? 'farm' : 'fights',
+  farm: { completion: 0, items: [] },
+  farmError: null,
+  pendingRender: false, // a redraw put off while a field of the page is being typed in
+  openGoals: new Set(), // items to craft unfolded in the farm list
+  showAllResources: (() => { try { return localStorage.getItem('farm.showAll') === '1'; } catch { return false; } })(),
 };
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -460,7 +467,22 @@ function highlighted(name) {
   return [name.slice(0, at), h('mark', { text: name.slice(at, at + query.length) }), name.slice(at + query.length)];
 }
 
+function renderFarmEntry() {
+  const entry = document.getElementById('farm-entry');
+  const { items, completion } = state.farm;
+  entry.setAttribute('aria-current', state.view === 'farm' ? 'page' : 'false');
+  entry.onclick = () => { state.view = 'farm'; render(); };
+  entry.replaceChildren(
+    h('span', { class: 'rc-farm-entry-top' },
+      h('span', { class: 'rc-farm-entry-title', text: 'Liste de farm' }),
+      items.length ? h('span', { class: 'num', text: pct(completion * 100) }) : null),
+    items.length
+      ? h('span', { class: 'rc-farm-track' }, h('span', { style: { width: `${completion * 100}%` } }))
+      : h('span', { class: 'rc-fight-meta', text: 'Choisis des objets à farmer' }));
+}
+
 function renderSide() {
+  renderFarmEntry();
   const list = document.getElementById('fight-list');
   list.replaceChildren();
   if (!state.fights.length) {
@@ -484,7 +506,7 @@ function renderSide() {
     list.append(h('li', {}, h('button', {
       type: 'button',
       class: 'rc-fight',
-      'aria-current': fight.id === state.fightId ? 'page' : 'false',
+      'aria-current': state.view === 'fights' && fight.id === state.fightId ? 'page' : 'false',
       onclick: () => selectFight(fight.id),
     },
     h('span', { class: 'rc-fight-top' },
@@ -511,6 +533,10 @@ function renderSide() {
 function renderMain() {
   const main = document.getElementById('main');
   main.replaceChildren();
+  if (state.view === 'farm') {
+    renderFarm(main);
+    return;
+  }
   const fight = state.fights.find((f) => f.id === state.fightId);
   if (!fight) {
     main.append(h('div', { class: 'rc-empty' },
@@ -602,6 +628,910 @@ function renderMain() {
         h('span', { class: 'rc-moment-hint', text: `Voir le détail de ${best.fighter.name}` })));
     }
   }
+
+  const loot = renderLoot(fight);
+  if (loot) main.append(loot);
+}
+
+/**
+ * What the account(s) writing the log picked up at the end of the fight. The
+ * game writes it as "Vous avez ramassé…", never naming the hero: it's shown
+ * for the fight, with the user's own characters (those the log gave XP).
+ */
+function renderLoot(fight) {
+  const items = fight.loot || [];
+  if (!items.length && !fight.kamas) return null;
+  const own = fight.fighters.filter((f) => f.local).map((f) => f.name);
+  const pieces = items.reduce((n, item) => n + item.quantity, 0);
+  const farmed = new Set(state.farm.items.map((item) => item.name));
+  return h('section', { class: 'rc-loot', 'aria-label': 'Butin du combat' },
+    h('div', { class: 'rc-loot-head' },
+      h('div', { class: 'rc-loot-title' },
+        h('span', { class: 'cap', text: 'Butin' }),
+        h('span', { class: 'rc-loot-who', text: own.length ? `Ramassé par ${own.join(', ')}` : 'Ramassé par tes comptes' })),
+      h('div', { class: 'rc-loot-sums' },
+        items.length ? h('span', {}, h('span', { class: 'num', text: fmt(pieces) }), pieces > 1 ? ' objets' : ' objet') : null,
+        fight.kamas ? h('span', { class: 'rc-loot-kamas' }, h('span', { class: 'num', text: fmt(fight.kamas) }), ' kamas') : null)),
+    items.length ? h('ul', { class: 'rc-loot-items' }, items.map((item) => h('li', {}, h('button', {
+      type: 'button',
+      class: `rc-loot-item${farmed.has(item.name) ? ' farmed' : ''}`,
+      title: `${fmt(item.quantity)} × ${item.name} · ${farmed.has(item.name) ? 'dans ta liste de farm (cliquer pour changer l\'objectif)' : 'cliquer pour le farmer'}`,
+      onclick: () => pickForFarm(item),
+    },
+    itemIcon(item),
+    h('span', { class: 'rc-loot-qty num', text: `${fmt(item.quantity)}×` }),
+    h('span', { class: 'rc-loot-name', text: item.name }),
+    farmed.has(item.name) ? h('span', { class: 'rc-loot-farm', text: 'Farm' }) : h('span', { class: 'rc-loot-add', 'aria-hidden': 'true', text: '+' }))))) : null,
+    items.length ? h('p', { class: 'rc-loot-hint', text: 'Clique sur un objet pour l\'ajouter à ta liste de farm.' }) : null);
+}
+
+/** A looted item clicked: the farm list opens with it picked, the quantity to fill. */
+function pickForFarm(item) {
+  Object.assign(farmPick, { query: '', results: [], index: 0, target: '' });
+  state.farmError = null;
+  state.view = 'farm';
+  render(true);
+  chooseItem({ name: item.name, icon: item.icon });
+}
+
+/** An item's icon, or a hatched square when it has none (yet). */
+function itemIcon(item, size = 32) {
+  const img = item.icon
+    ? h('img', { class: 'rc-loot-img', src: `../${item.icon}`, alt: '', onerror: (e) => e.target.classList.add('missing') })
+    : h('span', { class: 'rc-loot-img missing' });
+  if (size !== 32) Object.assign(img.style, { width: `${size}px`, height: `${size}px` });
+  return img;
+}
+
+// ── Farm list ────────────────────────────────────────────────────────────────
+
+/** The game's rarities, by code (Ankama's public game data). */
+const RARITIES = [
+  { label: 'Commun', color: '#9ca3af' }, { label: 'Inhabituel', color: '#e5e7eb' },
+  { label: 'Rare', color: '#4ade80' }, { label: 'Mythique', color: '#fb923c' },
+  { label: 'Légendaire', color: '#facc15' }, { label: 'Relique', color: '#c084fc' },
+  { label: 'Souvenir', color: '#38bdf8' }, { label: 'Épique', color: '#f472b6' },
+];
+const rarityOf = (code) => RARITIES[code] || { label: `Rareté ${code}`, color: '#9ca3af' };
+
+/**
+ * The item picker: suggestions and the one highlighted, the item chosen and,
+ * when it's crafted, its versions (one per rarity), the one picked and what
+ * it takes.
+ */
+const farmPick = {
+  query: '', results: [], index: 0, chosen: null, target: '',
+  variants: [], variantId: null, decompose: true, plan: { items: [], steps: [] }, owned: new Set(), already: new Map(),
+};
+let searchSeq = 0;
+let planSeq = 0;
+
+function renderFarm(main) {
+  const { items, completion } = state.farm;
+  const done = items.filter((item) => item.have >= item.target).length;
+  main.append(h('div', { class: 'rc-head' },
+    h('div', { class: 'rc-head-text' },
+      h('h1', { text: 'Liste de farm' }),
+      state.farmError ? h('p', { class: 'error', role: 'alert', text: state.farmError }) : null,
+      h('span', { class: 'rc-head-meta', text: items.length
+        ? `${items.length} objet${items.length > 1 ? 's' : ''} · ${done} terminé${done > 1 ? 's' : ''} · compté à chaque objet ramassé, en combat ou en récolte`
+        : 'Ajoute les objets que tu veux farmer : chaque objet ramassé fait avancer la liste.' })),
+    h('div', { class: 'rc-farm-head-end' },
+      items.length ? h('div', { class: 'rc-head-total' },
+        h('span', { class: 'cap', text: 'Complétion' }),
+        h('span', { class: 'num', style: { color: completion >= 1 ? 'var(--accent)' : undefined }, text: pct(completion * 100) })) : null,
+      h('button', {
+        type: 'button', class: 'btn sm', title: 'Une petite fenêtre au premier plan, à garder à côté du jeu',
+        onclick: () => invoke('show_farm'),
+      }, 'Ouvrir le suivi'))));
+
+  if (items.length) {
+    main.append(h('div', { class: 'rc-farm-total' }, h('span', { style: { width: `${completion * 100}%` } })));
+  }
+
+  // Adding an item.
+  const input = h('input', {
+    type: 'search', class: 'input sm', id: 'farm-item', placeholder: 'Chercher un objet (ex. Chair de Mort-brûlé)',
+    'aria-label': 'Objet à ajouter', spellcheck: 'false', autocomplete: 'off',
+    role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': String(farmPick.results.length > 0), 'aria-controls': 'farm-suggest',
+    value: farmPick.chosen?.name ?? farmPick.query,
+    oninput: (e) => {
+      if (farmPick.chosen) Object.assign(farmPick, { chosen: null, variants: [], variantId: null, plan: { items: [], steps: [] }, owned: new Set() });
+      drawRecipe();
+      searchItems(e.target.value);
+    },
+    onkeydown: (e) => {
+      const { results } = farmPick;
+      if (e.key === 'ArrowDown' && results.length) { farmPick.index = (farmPick.index + 1) % results.length; drawSuggest(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp' && results.length) { farmPick.index = (farmPick.index - 1 + results.length) % results.length; drawSuggest(); e.preventDefault(); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (results.length) chooseItem(results[farmPick.index]);
+        else if (farmPick.chosen) addFarmItem();
+      } else if (e.key === 'Escape') { farmPick.results = []; drawSuggest(); }
+    },
+  });
+  const quantity = h('input', {
+    type: 'number', class: 'input sm rc-farm-qty', id: 'farm-target', min: '1', step: '1', placeholder: 'Qté',
+    'aria-label': 'Quantité visée', value: farmPick.target,
+    oninput: (e) => { farmPick.target = e.target.value; if (pickedVariant()?.craftable) refreshPlan(); },
+    onkeydown: (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (pickedVariant()?.craftable) addRecipe();
+      else addFarmItem();
+    },
+  });
+  main.append(h('div', { class: 'rc-farm-add' },
+    h('div', { class: 'rc-farm-pick' }, input, h('ul', { class: 'rc-suggest', id: 'farm-suggest', role: 'listbox', 'aria-label': 'Objets', hidden: true })),
+    quantity,
+    h('button', {
+      type: 'button', class: 'btn sm primary', id: 'farm-add-item',
+      onclick: () => (pickedVariant()?.craftable ? addRecipe() : addFarmItem()),
+    }, 'Ajouter')));
+  main.append(h('div', { id: 'farm-recipe' }));
+  drawSuggest();
+  drawRecipe();
+  main.append(h('div', { id: 'farm-import' }));
+  drawImport();
+
+  // What came from an imported build, together under it; the rest after.
+  // Builds and the outside are drop zones: goals and items move by drag and drop.
+  const builds = state.farm.builds || [];
+  for (const build of builds) main.append(renderBuild(build));
+  const goals = (state.farm.goals || []).filter((goal) => !goal.build);
+  const alone = items.filter((item) => !item.sources?.length && !item.build);
+  if (goals.length || alone.length || builds.length) {
+    main.append(h('section', { class: 'rc-drop-zone rc-outside', 'data-drop-build': '' },
+      goals.length || builds.length ? h('span', { class: 'cap', text: builds.length ? 'Hors build · à crafter' : 'À crafter' }) : null,
+      renderGoals(goals),
+      alone.length || builds.length ? h('span', { class: 'cap', text: builds.length ? 'Hors build · autres objets' : 'Autres objets' }) : null,
+      farmRows(alone, { drag: true })));
+  }
+  const resources = items.filter((item) => item.sources?.length);
+  if (resources.length) {
+    main.append(h('label', { class: 'rc-farm-toggle' },
+      h('input', {
+        type: 'checkbox', checked: state.showAllResources,
+        onchange: (e) => {
+          state.showAllResources = e.target.checked;
+          try { localStorage.setItem('farm.showAll', e.target.checked ? '1' : ''); } catch { /* private mode */ }
+          render(true);
+        },
+      }),
+      `Liste globale des ressources (${resources.length})`));
+    if (state.showAllResources) main.append(farmRows(resources, { sort: true }));
+  }
+}
+
+const EYE = (open) => icon(open
+  ? '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle>'
+  : '<path d="M3 3l18 18"></path><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4"></path><path d="M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path>', 15);
+
+/** "Masquer" / "Afficher": kept out of the farm window, or back in it. */
+function eyeButton(kind, key, hidden, label) {
+  return h('button', {
+    type: 'button', class: `rc-eye${hidden ? ' off' : ''}`, 'aria-pressed': String(hidden),
+    title: hidden ? 'Masqué dans le suivi : cliquer pour l\'afficher' : 'Masquer dans la fenêtre de suivi',
+    'aria-label': `${hidden ? 'Afficher' : 'Masquer'} ${label} dans le suivi`,
+    onclick: () => farmAction('farm_set_hidden', { kind, key, hidden: !hidden }),
+  }, EYE(!hidden));
+}
+
+/**
+ * Rows of the list: progress, editable count and target, "masquer", remove.
+ * `sort`: unfinished first, the closest to done on top (the global list);
+ * else the list's own order, which `drag` lets the user change.
+ */
+function farmRows(items, { sort = false, drag = false } = {}) {
+  const ratio = (item) => Math.min(1, item.have / item.target);
+  const sorted = sort
+    ? [...items].sort((a, b) => (ratio(a) >= 1) - (ratio(b) >= 1) || ratio(b) - ratio(a) || a.name.localeCompare(b.name, 'fr'))
+    : items;
+  return h('ul', { class: 'rc-farm-list', 'data-list': drag ? 'item' : null }, sorted.map((item) => {
+    const r = ratio(item);
+    const numberField = (key, label) => h('input', {
+      type: 'number', min: key === 'target' ? '1' : '0', step: '1', class: 'input sm rc-farm-num',
+      'aria-label': `${label} · ${item.name}`, value: String(item[key]),
+      onchange: (e) => updateFarmItem(item.name, key, e.target.value),
+      onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
+    });
+    return h('li', {
+      class: `rc-farm-item${r >= 1 ? ' done' : ''}${item.hidden ? ' is-hidden' : ''}`,
+      'data-drag-kind': drag ? 'item' : null, 'data-key': drag ? item.name : null,
+    },
+      drag ? h('span', { class: 'rc-grip', 'aria-hidden': 'true', title: 'Glisser pour déplacer' }) : null,
+      itemIcon(item, 40),
+      h('div', { class: 'rc-farm-body' },
+        h('div', { class: 'rc-farm-line' },
+          h('span', { class: 'rc-farm-name', text: item.name }),
+          h('span', { class: 'rc-farm-pct num', text: r >= 1 ? 'Terminé' : pct(r * 100) })),
+        h('div', { class: 'rc-farm-track big' }, h('span', { style: { width: `${r * 100}%` } })),
+        item.sources?.length ? h('span', { class: 'rc-farm-for', text: `pour ${item.sources.join(', ')}` }) : null),
+      // On its own but craftable: one click to farm what it takes instead
+      // (its rarest version); its recipe to pick another.
+      item.craftable ? h('div', { class: 'rc-farm-switch' },
+        h('button', {
+          type: 'button', class: 'btn xs', title: 'Le crafter : ses ressources rejoignent la liste (rareté la plus haute)',
+          onclick: () => farmAction('farm_craft_item', { name: item.name }),
+        }, '→ Crafter'),
+        h('button', {
+          type: 'button', class: 'rc-link', title: 'Choisir la rareté, ce que tu as déjà…',
+          onclick: () => openRecipeOf(item),
+        }, 'recette')) : null,
+      h('div', { class: 'rc-farm-counts' },
+        numberField('have', 'Possédé'), h('span', { class: 'rc-farm-sep', text: '/' }), numberField('target', 'Objectif')),
+      eyeButton('item', item.name, item.hidden, item.name),
+      h('button', {
+        type: 'button', class: 'rc-farm-del', title: 'Retirer de la liste', 'aria-label': `Retirer ${item.name} de la liste`,
+        onclick: () => removeFarmItem(item.name),
+      }, TRASH()));
+  }));
+}
+
+/** "Recette" on an item of the list: picked in the field above, its recipe shown. */
+function openRecipeOf(item) {
+  Object.assign(farmPick, { query: '', results: [], index: 0, target: '' });
+  document.getElementById('main').scrollTo({ top: 0, behavior: 'smooth' });
+  chooseItem({ name: item.name, icon: item.icon });
+}
+
+/** The suggestions under the item field, redrawn alone (typing keeps going). */
+function drawSuggest() {
+  const list = document.getElementById('farm-suggest');
+  const input = document.getElementById('farm-item');
+  if (!list || !input) return;
+  const { results } = farmPick;
+  list.hidden = !results.length;
+  input.setAttribute('aria-expanded', String(results.length > 0));
+  const query = fold(farmPick.query.trim());
+  list.replaceChildren(...results.map((item, i) => {
+    const at = query ? fold(item.name).indexOf(query) : -1;
+    const name = at < 0 ? [item.name]
+      : [item.name.slice(0, at), h('mark', { text: item.name.slice(at, at + query.length) }), item.name.slice(at + query.length)];
+    const already = state.farm.items.some((f) => f.name === item.name);
+    return h('li', {
+      role: 'option', class: i === farmPick.index ? 'on' : null, 'aria-selected': String(i === farmPick.index),
+      // Before the field loses focus (the click would otherwise land on a redrawn page).
+      onmousedown: (e) => { e.preventDefault(); chooseItem(item); },
+    },
+    h('span', { class: 'rc-farm-suggest-item' }, itemIcon(item, 24), h('span', { class: 'rc-suggest-name' }, ...name)),
+    already ? h('span', { class: 'rc-suggest-count', text: 'dans la liste' }) : null);
+  }));
+}
+
+async function searchItems(query) {
+  farmPick.query = query;
+  const seq = ++searchSeq;
+  const results = query.trim() ? await invoke('search_items', { query }) : [];
+  if (seq !== searchSeq) return; // a later keystroke already asked
+  farmPick.results = results;
+  farmPick.index = 0;
+  drawSuggest();
+}
+
+async function chooseItem(item) {
+  farmPick.chosen = item;
+  farmPick.results = [];
+  farmPick.variants = [];
+  farmPick.plan = { items: [], steps: [] };
+  farmPick.owned = new Set();
+  farmPick.already = new Map();
+  state.farmError = null;
+  document.querySelector('.rc-head-text .error')?.remove();
+  const input = document.getElementById('farm-item');
+  if (input) input.value = item.name;
+  drawSuggest();
+  drawRecipe();
+  const variants = await invoke('item_recipes', { name: item.name });
+  if (farmPick.chosen !== item) return; // another item was chosen meanwhile
+  farmPick.variants = variants;
+  // The rarest version that has a recipe: what one usually crafts.
+  const craftable = variants.filter((v) => v.craftable);
+  farmPick.variantId = craftable.length ? craftable[craftable.length - 1].id : null;
+  const listed = state.farm.items.find((f) => f.name === item.name);
+  if (!farmPick.target) farmPick.target = variants.length ? '1' : listed ? String(listed.target) : '';
+  const quantity = document.getElementById('farm-target');
+  if (quantity) quantity.value = farmPick.target;
+  await refreshPlan();
+  quantity?.focus();
+  quantity?.select();
+}
+
+const pickedVariant = () => farmPick.variants.find((v) => v.id === farmPick.variantId) || null;
+const pickedQuantity = () => Math.max(1, Math.floor(Number(farmPick.target)) || 1);
+/** How many of a resource the user said they have already. */
+const alreadyOf = (item) => Math.min(item.quantity, farmPick.already.get(item.id) || 0);
+/** The resources still to farm, with what's left of each. */
+const leftToFarm = () => farmPick.plan.items.filter((item) => alreadyOf(item) < item.quantity);
+
+/** What the picked version takes, for the quantity typed, minus the steps no longer needed. */
+async function refreshPlan() {
+  const seq = ++planSeq;
+  const variant = pickedVariant();
+  const plan = variant?.craftable
+    ? await invoke('craft_plan', { id: variant.id, quantity: pickedQuantity(), decompose: farmPick.decompose, owned: [...farmPick.owned] })
+    : { items: [], steps: [] };
+  if (seq !== planSeq) return;
+  farmPick.plan = plan;
+  drawRecipe();
+}
+
+/** A step to craft clicked: no longer needed (already had), or needed again. */
+function toggleOwned(id) {
+  if (farmPick.owned.has(id)) farmPick.owned.delete(id);
+  else farmPick.owned.add(id);
+  refreshPlan();
+}
+
+/** The item being crafted, then the steps on the way: each can be marked "plus besoin". */
+function stepChip(item) {
+  const { label, color } = rarityOf(item.rarity);
+  return h('li', {}, h('button', {
+    type: 'button',
+    class: `rc-loot-item rc-recipe-item${item.owned ? ' owned' : ''}`,
+    style: { '--rarity': color },
+    'aria-pressed': String(item.owned),
+    title: `${fmt(item.quantity)} × ${item.name} · ${label} — ${item.owned ? 'plus besoin : cliquer pour le remettre' : 'cliquer si tu n\'en as plus besoin (déjà fait)'}`,
+    onclick: () => toggleOwned(item.id),
+  },
+  itemIcon(item),
+  h('span', { class: 'rc-loot-qty num', text: `${fmt(item.quantity)}×` }),
+  h('span', { class: 'rc-loot-name', text: item.name }),
+  h('span', { class: `rc-owned-mark${item.owned ? '' : ' off'}`, text: item.owned ? 'plus besoin' : 'besoin' })));
+}
+
+/** A resource: what it takes, and a field for how many are already had. */
+function resourceRow(item) {
+  const { label, color } = rarityOf(item.rarity);
+  const already = alreadyOf(item);
+  const left = item.quantity - already;
+  const leftText = (n) => (n > 0 ? `reste ${fmt(n)}` : 'OK');
+  return h('li', { class: `rc-res${left <= 0 ? ' owned' : ''}`, style: { '--rarity': color }, title: `${item.name} · ${label}` },
+    itemIcon(item),
+    h('span', { class: 'rc-res-name', text: item.name }),
+    h('span', { class: 'rc-res-need num', text: `${fmt(item.quantity)}×` }),
+    h('label', { class: 'rc-res-have' }, 'déjà',
+      h('input', {
+        type: 'number', min: '0', step: '1', class: 'input sm', value: already ? String(already) : '', placeholder: '0',
+        'aria-label': `Déjà en ta possession · ${item.name}`,
+        oninput: (e) => {
+          const n = Math.max(0, Math.floor(Number(e.target.value)) || 0);
+          farmPick.already.set(item.id, n);
+          // Only this row and the button change: the field keeps the focus.
+          const row = e.target.closest('.rc-res');
+          const rest = item.quantity - Math.min(n, item.quantity);
+          row.classList.toggle('owned', rest <= 0);
+          row.querySelector('.rc-res-left').textContent = leftText(rest);
+          drawRecipeButton();
+        },
+      })),
+    h('span', { class: 'rc-res-left num', text: leftText(left) }));
+}
+
+/** The main button, under the resources: how many are left to farm. */
+function drawRecipeButton() {
+  const button = document.getElementById('farm-add-goal');
+  if (!button) return;
+  const toFarm = leftToFarm();
+  const variant = pickedVariant();
+  button.disabled = !toFarm.length;
+  button.textContent = toFarm.length
+    ? `Farmer ${toFarm.length} ressource${toFarm.length > 1 ? 's' : ''} pour ${fmt(pickedQuantity())} × ${farmPick.chosen.name} (${rarityOf(variant.rarity).label})`
+    : 'Tu as déjà tout';
+}
+
+/**
+ * Under the field, for an item that has a recipe: its rarities to pick from,
+ * the "break down" box, then what to craft (the item, the steps on the way)
+ * and the resources to farm, with how many are already had. Redrawn alone.
+ */
+function drawRecipe() {
+  const box = document.getElementById('farm-recipe');
+  if (!box) return;
+  const { chosen, variants, plan } = farmPick;
+  const variant = pickedVariant();
+  if (!chosen || !variants.length) {
+    box.replaceChildren();
+    return;
+  }
+  const rarity = variant ? rarityOf(variant.rarity) : null;
+  const head = h('div', { class: 'rc-recipe-head' },
+    h('span', { class: 'cap', text: 'Rareté visée' }),
+    h('div', { class: 'rc-rarities', role: 'radiogroup', 'aria-label': 'Rareté visée' }, variants.map((v) => {
+      const { label, color } = rarityOf(v.rarity);
+      const on = v.id === farmPick.variantId;
+      return h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(on), class: `rc-rarity${on ? ' on' : ''}${v.craftable ? '' : ' drop'}`,
+        style: { '--rarity': color }, title: `${label} · niveau ${v.level}${v.craftable ? '' : ' · pas de recette (drop…)'}`,
+        onclick: () => { farmPick.variantId = v.id; refreshPlan(); },
+      }, h('span', { class: 'rc-rarity-dot' }), label);
+    })),
+    variant?.craftable ? h('label', { class: 'rc-recipe-opt' },
+      h('input', {
+        type: 'checkbox', checked: farmPick.decompose,
+        onchange: (e) => { farmPick.decompose = e.target.checked; refreshPlan(); },
+      }),
+      'Décomposer jusqu\'aux ressources') : null);
+
+  if (!variant?.craftable) {
+    box.replaceChildren(h('section', { class: 'rc-recipe', 'aria-label': `Versions de ${chosen.name}` }, head,
+      h('p', { class: 'rc-recipe-none', text: variant
+        ? `La version ${rarity.label} n'a pas de recette : elle s'obtient autrement (drop, quête…). « Ajouter » la met dans ta liste.`
+        : 'Choisis la rareté visée.' })));
+    return;
+  }
+  // The item itself first, then the crafted steps on the way.
+  const final = { id: variant.id, name: chosen.name, icon: chosen.icon, rarity: variant.rarity, quantity: pickedQuantity() };
+  box.replaceChildren(h('section', { class: 'rc-recipe', 'aria-label': `Recette de ${chosen.name}` }, head,
+    h('p', { class: 'rc-recipe-sub cap' }, 'À crafter', h('span', { class: 'cap-note', text: plan.steps.length ? ' · clique sur ce dont tu n\'as plus besoin' : '' })),
+    h('ul', { class: 'rc-loot-items rc-recipe-items' },
+      h('li', {}, h('div', { class: 'rc-loot-item rc-recipe-item final', style: { '--rarity': rarity.color }, title: `${chosen.name} · ${rarity.label}` },
+        itemIcon(final),
+        h('span', { class: 'rc-loot-qty num', text: `${fmt(final.quantity)}×` }),
+        h('span', { class: 'rc-loot-name', text: chosen.name }),
+        h('span', { class: 'rc-final-mark', text: rarity.label }))),
+      plan.steps.map(stepChip)),
+    h('p', { class: 'rc-recipe-sub cap' }, farmPick.decompose ? 'Ressources à farmer' : 'Ingrédients',
+      h('span', { class: 'cap-note', text: ' · indique combien tu en as déjà' })),
+    plan.items.length ? h('ul', { class: 'rc-res-list' }, plan.items.map(resourceRow)) : h('p', { class: 'rc-loot-hint', text: 'Rien à farmer : tout est déjà fait.' }),
+    h('div', { class: 'rc-recipe-actions' },
+      h('button', { type: 'button', class: 'btn sm primary', id: 'farm-add-goal', onclick: addRecipe }),
+      h('button', {
+        type: 'button', class: 'rc-link', title: 'L\'objet tel quel dans ta liste, sans sa recette (un drop, par exemple)',
+        onclick: addFarmItem,
+      }, 'ou farmer l\'objet lui-même'))));
+  drawRecipeButton();
+}
+
+/** The item to craft becomes a goal: its resources left to farm join the list. */
+async function addRecipe() {
+  const { chosen } = farmPick;
+  const variant = pickedVariant();
+  const toFarm = leftToFarm();
+  if (!chosen || !variant?.craftable || !toFarm.length) return;
+  const quantity = pickedQuantity();
+  const label = `${quantity > 1 ? `${quantity} × ` : ''}${chosen.name} (${rarityOf(variant.rarity).label})`;
+  try {
+    await invoke('farm_add_goal', {
+      label,
+      name: chosen.name,
+      rarity: variant.rarity,
+      quantity,
+      items: toFarm.map((item) => ({ name: item.name, quantity: item.quantity, have: alreadyOf(item) })),
+    });
+    state.farmError = null;
+    resetPick();
+  } catch (err) {
+    state.farmError = String(err);
+  }
+  await load(true);
+  document.getElementById('farm-item')?.focus();
+}
+
+/** A list action of the app's, then the list redrawn. */
+async function farmAction(command, args) {
+  try {
+    await invoke(command, args);
+    state.farmError = null;
+  } catch (err) {
+    state.farmError = String(err);
+  }
+  load(true);
+}
+
+async function removeGoal(label) {
+  try {
+    await invoke('farm_remove_goal', { label });
+    state.farmError = null;
+  } catch (err) {
+    state.farmError = String(err);
+  }
+  load(true);
+}
+
+/** The items to craft, above the resources: how far each is, what it takes (unfolded), "plus besoin". */
+/** Wakfu's level brackets: 1-20, then 15 levels each (216-230…). */
+function bracketOf(level) {
+  if (!level) return null;
+  if (level <= 20) return '1-20';
+  const low = Math.floor((level - 6) / 15) * 15 + 6;
+  return `${low}-${low + 14}`;
+}
+
+/** "Niv. 230 · tranche 216-230 · Zenith": what's known of an imported build. */
+function buildMeta(build) {
+  return [build.level ? `Niv. ${build.level}` : null, build.level ? `tranche ${bracketOf(build.level)}` : null, build.site || null]
+    .filter(Boolean).join(' · ');
+}
+
+/** Builds folded by a click on their head, kept from one opening to the next. */
+const closedBuilds = new Set((() => { try { return JSON.parse(localStorage.getItem('farm.closedBuilds')) || []; } catch { return []; } })());
+
+function toggleBuild(url) {
+  if (closedBuilds.has(url)) closedBuilds.delete(url);
+  else closedBuilds.add(url);
+  try { localStorage.setItem('farm.closedBuilds', JSON.stringify([...closedBuilds])); } catch { /* private mode */ }
+  render(true);
+}
+
+/** An imported build: its name, level, bracket and site, its link, and what came from it. */
+function renderBuild(build) {
+  const goals = (state.farm.goals || []).filter((goal) => goal.build === build.url);
+  const alone = state.farm.items.filter((item) => item.build === build.url && !item.sources?.length);
+  const done = build.completion >= 1;
+  const closed = closedBuilds.has(build.url);
+  const count = goals.length + alone.length;
+  return h('section', {
+    class: `rc-build${done ? ' done' : ''}${closed ? ' closed' : ''}${build.hidden ? ' is-hidden' : ''}`,
+    'aria-label': `Build ${build.name}`,
+  },
+    h('div', {
+      class: 'rc-build-head', role: 'button', tabindex: '0', 'aria-expanded': String(!closed),
+      title: closed ? 'Déplier le build' : 'Replier le build',
+      // The head folds the build; its buttons do their own thing.
+      onclick: (e) => { if (!e.target.closest('button')) toggleBuild(build.url); },
+      onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); toggleBuild(build.url); } },
+    },
+      h('span', { class: 'rc-goal-chevron', 'aria-hidden': 'true', text: '▸' }),
+      h('div', { class: 'rc-build-text' },
+        h('span', { class: 'cap' }, 'Build', build.hidden ? h('span', { class: 'rc-hidden-tag', text: 'masqué du suivi' }) : null),
+        h('strong', { class: 'rc-build-name', text: build.name || 'Build sans nom' }),
+        h('span', { class: 'rc-build-meta', text: [buildMeta(build), closed ? `${count} objet${count > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ') })),
+      h('span', { class: 'rc-build-pct num', text: done ? 'Complet' : pct(build.completion * 100) }),
+      h('div', { class: 'rc-farm-switch' },
+        eyeButton('build', build.url, build.hidden, `le build ${build.name}`),
+        h('button', {
+          type: 'button', class: 'btn xs', title: 'Ouvrir le build dans le navigateur',
+          onclick: () => invoke('open_build_link', { url: build.url }).catch((err) => { state.farmError = String(err); render(true); }),
+        }, 'Ouvrir le build ↗'),
+        h('button', {
+          type: 'button', class: 'btn xs', title: 'Retire tout ce qui vient de ce build de la liste',
+          onclick: () => farmAction('farm_remove_build', { url: build.url }),
+        }, 'Plus besoin'))),
+    h('div', { class: 'rc-farm-track big' }, h('span', { style: { width: `${build.completion * 100}%` } })),
+    closed ? null : h('div', { class: 'rc-drop-zone', 'data-drop-build': build.url },
+      renderGoals(goals),
+      farmRows(alone, { drag: true }),
+      count ? null : h('p', { class: 'rc-drop-hint', text: 'Glisse des objets ici pour les rattacher à ce build.' })));
+}
+
+/** Goals (items to craft): draggable, foldable to show their resources, hideable. */
+function renderGoals(goals) {
+  return h('ul', { class: 'rc-goal-list', 'data-list': 'goal' }, goals.map((goal) => {
+      const { color, label } = rarityOf(goal.rarity);
+      const done = goal.completion >= 1;
+      const open = state.openGoals.has(goal.label);
+      const ready = goal.resources.filter((r) => r.have >= r.need).length;
+      return h('li', {
+        class: `rc-goal${done ? ' done' : ''}${open ? ' open' : ''}${goal.hidden ? ' is-hidden' : ''}`,
+        style: { '--rarity': color }, 'data-drag-kind': 'goal', 'data-key': goal.label,
+      },
+        h('div', { class: 'rc-goal-head' },
+          h('span', { class: 'rc-grip', 'aria-hidden': 'true', title: 'Glisser pour déplacer' }),
+          h('button', {
+            type: 'button', class: 'rc-goal-fold', 'aria-expanded': String(open),
+            'aria-label': `${open ? 'Replier' : 'Déplier'} les ressources de ${goal.label}`, title: `${goal.label} · ${label}`,
+            onclick: () => {
+              if (open) state.openGoals.delete(goal.label);
+              else state.openGoals.add(goal.label);
+              render(true);
+            },
+          },
+          h('span', { class: 'rc-goal-chevron', 'aria-hidden': 'true', text: '▸' }),
+          itemIcon(goal, 40),
+          h('div', { class: 'rc-farm-body' },
+            h('div', { class: 'rc-farm-line' },
+              h('span', { class: 'rc-farm-name', text: goal.label }),
+              h('span', { class: 'rc-farm-pct num', text: done ? 'Prêt à crafter' : pct(goal.completion * 100) })),
+            h('div', { class: 'rc-farm-track big' }, h('span', { style: { width: `${goal.completion * 100}%` } })),
+            h('span', { class: 'rc-farm-for', text: `${ready}/${goal.resources.length} ressource${goal.resources.length > 1 ? 's' : ''} réunie${ready > 1 ? 's' : ''}` }))),
+          h('div', { class: 'rc-farm-switch' },
+            eyeButton('goal', goal.label, goal.hidden, goal.label),
+            h('button', {
+              type: 'button', class: 'btn xs', title: 'Farmer l\'objet lui-même (un drop…) au lieu de ses ressources',
+              onclick: () => farmAction('farm_goal_to_item', { label: goal.label }),
+            }, '→ Farmer l\'objet'),
+            h('button', {
+              type: 'button', class: 'btn xs', title: 'Retire cet objet et ce qu\'il demandait de la liste',
+              onclick: () => removeGoal(goal.label),
+            }, 'Plus besoin'))),
+        open ? h('ul', { class: 'rc-goal-res' }, goal.resources.map((res) => {
+          const r = Math.min(1, res.have / res.need);
+          return h('li', { class: `rc-goal-res-item${r >= 1 ? ' done' : ''}` },
+            itemIcon(res, 28),
+            h('span', { class: 'rc-res-name', text: res.version ? `${res.name} (${res.version})` : res.name }),
+            h('div', { class: 'rc-farm-track' }, h('span', { style: { width: `${r * 100}%` } })),
+            h('input', {
+              type: 'number', min: '0', step: '1', class: 'input sm rc-farm-num', value: String(res.have),
+              'aria-label': `Possédé · ${res.name}`, title: 'Combien tu en as (compte partagé avec toute la liste)',
+              onchange: (e) => updateFarmItem(res.name, 'have', e.target.value),
+              onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
+            }),
+            h('span', { class: 'rc-goal-need num', text: `/ ${fmt(res.need)}` }));
+        })) : null);
+    }));
+}
+
+// ── Drag and drop in the farm list ───────────────────────────────────────────
+
+/**
+ * A goal or an item farmed as such, grabbed: a copy of its row follows the
+ * pointer while a gap shows where it will land — in a build or out of any —
+ * the rows around sliding out of its way. Dropped, the app moves it.
+ */
+const dragState = { active: false, pending: null, justDropped: false };
+const DRAG_START_PX = 6;
+const FLIP_MS = 180;
+
+/** Moves rows (or the gap), each sliding from where it was. */
+function flip(mutate) {
+  const main = document.getElementById('main');
+  const rows = [...main.querySelectorAll('[data-drag-kind]')];
+  const before = new Map(rows.map((row) => [row, row.getBoundingClientRect()]));
+  mutate();
+  for (const row of rows) {
+    const from = before.get(row);
+    const to = row.getBoundingClientRect();
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
+    if (!dx && !dy) continue;
+    row.style.transition = 'none';
+    row.style.transform = `translate(${dx}px, ${dy}px)`;
+    requestAnimationFrame(() => {
+      row.style.transition = `transform ${FLIP_MS}ms cubic-bezier(.2, .7, .3, 1)`;
+      row.style.transform = '';
+    });
+  }
+}
+
+function onDragDown(e) {
+  if (e.button !== 0) return;
+  const row = e.target.closest('[data-drag-kind]');
+  // Fields and buttons of the row keep their own use.
+  if (!row || e.target.closest('input, .btn, .rc-link, .rc-eye, .rc-farm-del, .rc-goal-res')) return;
+  dragState.pending = { row, x: e.clientX, y: e.clientY };
+  window.addEventListener('pointermove', onDragMove);
+  window.addEventListener('pointerup', onDragUp, { once: true });
+}
+
+function startDrag() {
+  const { row, x, y } = dragState.pending;
+  const rect = row.getBoundingClientRect();
+  const ghost = row.cloneNode(true);
+  ghost.classList.add('rc-drag-ghost');
+  Object.assign(ghost.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px` });
+  document.body.append(ghost);
+  row.classList.add('rc-drag-gap');
+  document.getElementById('main').classList.add('rc-dragging');
+  Object.assign(dragState, {
+    active: true, row, ghost, rect, kind: row.dataset.dragKind, key: row.dataset.key,
+    offset: { x: x - rect.left, y: y - rect.top },
+    from: { zone: row.closest('[data-drop-build]'), next: row.nextElementSibling },
+  });
+}
+
+function onDragMove(e) {
+  if (!dragState.active) {
+    const p = dragState.pending;
+    if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_START_PX) return;
+    startDrag();
+  }
+  e.preventDefault();
+  const { ghost, rect, offset, row, kind } = dragState;
+  // The row follows the pointer, a little tilted.
+  const dx = e.clientX - offset.x - rect.left;
+  const dy = e.clientY - offset.y - rect.top;
+  const tilt = Math.max(-2, Math.min(2, (e.movementX || 0) * 0.15));
+  ghost.style.transform = `translate(${dx}px, ${dy}px) rotate(${tilt}deg) scale(1.02)`;
+
+  // Near the top or bottom of the page: it scrolls.
+  const main = document.getElementById('main');
+  const box = main.getBoundingClientRect();
+  if (e.clientY < box.top + 60) main.scrollBy(0, -14);
+  else if (e.clientY > box.bottom - 60) main.scrollBy(0, 14);
+
+  // The zone under the pointer, and where in its list the gap goes.
+  const zone = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop-build]');
+  main.querySelectorAll('.rc-drop-zone.over').forEach((z) => { if (z !== zone) z.classList.remove('over'); });
+  const list = zone?.querySelector(`[data-list="${kind}"]`);
+  if (!list) return;
+  zone.classList.add('over');
+  const others = [...list.children].filter((child) => child !== row && child.dataset.dragKind);
+  const next = others.find((child) => {
+    const r = child.getBoundingClientRect();
+    return e.clientY < r.top + r.height / 2;
+  }) || null;
+  if (row.parentElement === list && row.nextElementSibling === next) return;
+  flip(() => list.insertBefore(row, next));
+}
+
+function onDragUp() {
+  window.removeEventListener('pointermove', onDragMove);
+  dragState.pending = null;
+  if (!dragState.active) return;
+  const { row, ghost, kind, key, from } = dragState;
+  const main = document.getElementById('main');
+  main.classList.remove('rc-dragging');
+  main.querySelectorAll('.rc-drop-zone.over').forEach((z) => z.classList.remove('over'));
+  // The copy settles into the gap, then the row is back.
+  const to = row.getBoundingClientRect();
+  const r = dragState.rect;
+  ghost.style.transition = `transform ${FLIP_MS}ms cubic-bezier(.2, .7, .3, 1), box-shadow ${FLIP_MS}ms`;
+  ghost.style.transform = `translate(${to.left - r.left}px, ${to.top - r.top}px)`;
+  ghost.classList.add('settling');
+  const zone = row.closest('[data-drop-build]');
+  const next = row.nextElementSibling?.dataset.dragKind ? row.nextElementSibling : null;
+  const moved = zone !== from.zone || row.nextElementSibling !== from.next;
+  setTimeout(() => {
+    ghost.remove();
+    row.classList.remove('rc-drag-gap');
+    dragState.active = false;
+    // The click that ends a drag doesn't fold or open anything.
+    dragState.justDropped = true;
+    setTimeout(() => { dragState.justDropped = false; }, 0);
+    if (moved) {
+      farmAction('farm_move', { kind, key, build: zone?.dataset.dropBuild || null, before: next?.dataset.key || null });
+    } else if (state.pendingRender) {
+      render();
+    }
+  }, FLIP_MS);
+}
+
+document.getElementById('main').addEventListener('pointerdown', onDragDown);
+document.getElementById('main').addEventListener('click', (e) => {
+  if (dragState.justDropped) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+
+// ── Importing a build from a builder's link ──────────────────────────────────
+
+/**
+ * The link field, then the build read: its equipment to tick, each to craft
+ * (its resources) or to farm as such. Kept while the page redraws.
+ */
+const buildImport = { link: '', loading: false, error: null, build: null };
+
+function drawImport() {
+  const box = document.getElementById('farm-import');
+  if (!box) return;
+  const { build } = buildImport;
+  const field = h('input', {
+    type: 'url', class: 'input sm', id: 'farm-import-link', value: buildImport.link, spellcheck: 'false', autocomplete: 'off',
+    placeholder: 'Lien d\'un build : Wakfuli, Zenith…', 'aria-label': 'Lien du build à importer',
+    oninput: (e) => { buildImport.link = e.target.value; },
+    onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); importBuild(); } },
+  });
+  const head = h('div', { class: 'rc-import-head' },
+    h('span', { class: 'cap', text: 'Importer un build' }),
+    h('div', { class: 'rc-farm-add' },
+      h('div', { class: 'rc-farm-pick' }, field),
+      h('button', { type: 'button', class: 'btn sm', disabled: buildImport.loading, onclick: importBuild }, buildImport.loading ? 'Lecture…' : 'Importer')),
+    buildImport.error ? h('p', { class: 'error', role: 'alert', text: buildImport.error }) : null);
+  if (!build) {
+    box.replaceChildren(h('section', { class: 'rc-import' }, head));
+    return;
+  }
+  const picked = build.items.filter((item) => item.checked && item.known);
+  const rows = build.items.map((item) => {
+    const { label, color } = rarityOf(item.rarity);
+    const listed = (state.farm.goals || []).some((g) => g.name === item.name && g.rarity === item.rarity)
+      || state.farm.items.some((f) => f.name === item.name && !f.sources?.length);
+    const modes = item.craftable
+      ? h('div', { class: 'segmented rc-import-mode', role: 'radiogroup', 'aria-label': `Pour ${item.name}` },
+        [['craft', 'Crafter'], ['item', 'Farmer l\'objet']].map(([mode, text]) => h('button', {
+          type: 'button', role: 'radio', 'aria-checked': String(item.mode === mode),
+          onclick: () => { item.mode = mode; drawImport(); },
+        }, text)))
+      : h('span', { class: 'rc-import-drop', text: item.known ? 'Pas de recette : à farmer tel quel' : '' });
+    return h('li', { class: `rc-import-item${item.checked ? '' : ' off'}${item.known ? '' : ' unknown'}`, style: { '--rarity': color } },
+      h('input', {
+        type: 'checkbox', checked: item.checked && item.known, disabled: !item.known,
+        'aria-label': `Importer ${item.name || `l'objet ${item.id}`}`,
+        onchange: (e) => { item.checked = e.target.checked; drawImport(); },
+      }),
+      itemIcon(item, 32),
+      h('div', { class: 'rc-import-text' },
+        h('span', { class: 'rc-import-name', text: item.known ? `${item.count > 1 ? `${item.count} × ` : ''}${item.name}` : `Objet ${item.id}` }),
+        h('span', { class: 'rc-import-meta', text: item.known
+          ? `${label} · niveau ${item.level}${listed ? ' · déjà dans ta liste' : ''}`
+          : 'Inconnu du pack d\'icônes : il sera reconnu à sa prochaine mise à jour.' })),
+      item.known ? modes : null);
+  });
+  box.replaceChildren(h('section', { class: 'rc-import' }, head,
+    h('div', { class: 'rc-import-build' },
+      h('strong', { text: build.name || 'Build sans nom' }),
+      h('span', { class: 'rc-import-meta', text: ` · ${[buildMeta(build), `${build.items.length} équipement${build.items.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}` }),
+      h('div', { class: 'rc-import-tools' },
+        h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = true; }); drawImport(); } }, 'tout cocher'),
+        h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = false; }); drawImport(); } }, 'tout décocher'))),
+    h('ul', { class: 'rc-import-list' }, rows),
+    h('div', { class: 'rc-recipe-actions' },
+      h('button', { type: 'button', class: 'btn sm primary', disabled: !picked.length, onclick: addImported },
+        picked.length ? `Ajouter ${picked.length} objet${picked.length > 1 ? 's' : ''} à la liste` : 'Coche les objets à farmer'),
+      h('button', { type: 'button', class: 'rc-link', onclick: () => { buildImport.build = null; buildImport.error = null; drawImport(); } }, 'fermer'))));
+}
+
+async function importBuild() {
+  const link = (document.getElementById('farm-import-link')?.value || buildImport.link).trim();
+  if (!link || buildImport.loading) return;
+  Object.assign(buildImport, { link, loading: true, error: null });
+  drawImport();
+  try {
+    const build = await invoke('import_build', { url: link });
+    // Everything ticked; to craft what has a recipe, the rest as such.
+    build.items.forEach((item) => { item.checked = item.known; item.mode = item.craftable ? 'craft' : 'item'; });
+    buildImport.build = build;
+  } catch (err) {
+    buildImport.error = String(err);
+  }
+  buildImport.loading = false;
+  drawImport();
+}
+
+async function addImported() {
+  const { build } = buildImport;
+  if (!build) return;
+  const items = build.items.filter((item) => item.checked && item.known)
+    .map((item) => ({ id: item.id, mode: item.mode, quantity: item.count }));
+  try {
+    await invoke('farm_import', { items, build: { url: build.url, name: build.name, site: build.site, level: build.level } });
+    Object.assign(buildImport, { link: '', build: null, error: null });
+    state.farmError = null;
+  } catch (err) {
+    buildImport.error = String(err);
+  }
+  await load(true);
+}
+
+function resetPick() {
+  Object.assign(farmPick, {
+    query: '', results: [], index: 0, chosen: null, target: '',
+    variants: [], variantId: null, plan: { items: [], steps: [] }, owned: new Set(), already: new Map(),
+  });
+}
+
+async function addFarmItem() {
+  const typed = document.getElementById('farm-item')?.value.trim() || '';
+  // An item picked from the list, else exactly what was typed if the pack knows it.
+  let name = farmPick.chosen?.name;
+  if (!name && typed) {
+    const found = await invoke('search_items', { query: typed });
+    name = found.find((item) => fold(item.name) === fold(typed))?.name;
+  }
+  const target = Math.floor(Number(document.getElementById('farm-target')?.value || farmPick.target));
+  if (!name) { state.farmError = 'Choisis un objet dans la liste proposée.'; render(true); return; }
+  if (!(target >= 1)) { state.farmError = 'Indique la quantité visée.'; render(true); document.getElementById('farm-target')?.focus(); return; }
+  try {
+    await invoke('farm_add', { name, target });
+    state.farmError = null;
+    resetPick();
+  } catch (err) {
+    state.farmError = String(err);
+  }
+  await load(true);
+  document.getElementById('farm-item')?.focus();
+}
+
+async function updateFarmItem(name, key, value) {
+  const n = Math.floor(Number(value));
+  if (!Number.isFinite(n) || n < 0) { load(true); return; }
+  try {
+    await invoke('farm_update', { name, target: key === 'target' ? n : null, have: key === 'have' ? n : null });
+    state.farmError = null;
+  } catch (err) {
+    state.farmError = String(err);
+  }
+  load(true);
+}
+
+async function removeFarmItem(name) {
+  try {
+    await invoke('farm_remove', { name });
+    state.farmError = null;
+  } catch (err) {
+    state.farmError = String(err);
+  }
+  load(true);
 }
 
 /** Chooses the foe whose damage alone is shown (damage tabs only). */
@@ -832,14 +1762,32 @@ function renderDetail(fighter, stats, mode) {
   return detail;
 }
 
-function render() {
+/**
+ * Redraws. While a field of the page has the focus (the farm list's), the
+ * page waits until it's left — a fight's live updates would otherwise wipe
+ * what's being typed. `force`: the page itself asked.
+ */
+function render(force = false) {
   renderSide();
+  const active = document.activeElement;
+  // Nor while something is being dragged in the farm list.
+  if (!force && (dragState.active || (active?.matches('input') && document.getElementById('main').contains(active)))) {
+    state.pendingRender = true;
+    return;
+  }
+  state.pendingRender = false;
   renderMain();
 }
+
+document.getElementById('main').addEventListener('focusout', () => {
+  // Once the focus has settled (it may move to another field of the page).
+  setTimeout(() => { if (state.pendingRender) render(); }, 0);
+});
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
 function selectFight(id) {
+  state.view = 'fights';
   state.fightId = id;
   state.saveError = null;
   state.open = null;
@@ -995,10 +1943,16 @@ function colourUntracked(fight) {
   fight.fighters.filter((f) => !f.color).forEach((f, i) => { f.color = pool[i % pool.length]; });
 }
 
-async function load() {
-  const { fights } = await invoke('get_recap');
+/** `force`: redraw the page even if one of its fields has the focus. */
+async function load(force = false) {
+  const { fights, farm } = await invoke('get_recap');
   fights.forEach(colourUntracked);
   state.fights = fights;
+  if (farm) state.farm = farm;
+  if (state.view === 'farm') {
+    render(force);
+    return;
+  }
   if (!fights.some((f) => f.id === state.fightId)) {
     // Newest first: show the latest fight.
     if (fights.length) selectFight(fights[0].id);
@@ -1015,6 +1969,12 @@ async function load() {
 
 // Redraws while a fight goes on, at most once a second (hits come in bursts).
 let refreshTimer = null;
+// The main window's "Liste de farm", the recap being open already.
+listen('recap:view', (e) => {
+  state.view = e.payload === 'farm' ? 'farm' : 'fights';
+  render(true);
+});
+
 listen('recap:changed', () => {
   if (refreshTimer) return;
   refreshTimer = setTimeout(() => {

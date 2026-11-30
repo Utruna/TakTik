@@ -13,6 +13,7 @@ use crate::catalog::Catalog;
 use crate::log_reader::{now_ms, CastEvent, LogEvent, WakfuCombatLogReader};
 use crate::matcher::find_hero_index;
 use crate::overlay_server::{FileSource, HudHandler, OverlayHub, OverlayServer};
+use crate::farm_list::FarmList;
 use crate::saved_fights::SavedFights;
 use crate::settings::SettingsStore;
 use crate::turn_tracker::{CombatTurnTracker, TurnUpdateKind};
@@ -35,6 +36,8 @@ const LOG_POLL_INTERVAL: Duration = Duration::from_millis(300);
 
 pub const SETTINGS_WINDOW: &str = "settings";
 pub const RECAP_WINDOW: &str = "recap";
+/// The small always-on-top "Suivi du farm" window (ui/farm).
+pub const FARM_WINDOW: &str = "farm";
 
 pub struct Core {
     pub settings: SettingsStore,
@@ -46,6 +49,8 @@ pub struct Core {
     pub obs_loader_path: Option<PathBuf>,
     /// Fights kept from the recap across sessions.
     pub saved_fights: SavedFights,
+    /// The recap's farm list (items to gather, and how many so far).
+    pub farm_list: FarmList,
 }
 
 pub struct AppState {
@@ -119,6 +124,7 @@ fn handle_events(app: &AppHandle, state: &AppState, events: Vec<LogEvent>) {
     let mut debug_events = Vec::new();
     let recap_changed;
     let recap_unseen;
+    let farmed;
     {
         let mut core = state.core.lock_safe();
         let Core { settings, tracker, .. } = &mut *core;
@@ -154,8 +160,10 @@ fn handle_events(app: &AppHandle, state: &AppState, events: Vec<LogEvent>) {
                 }
             }
         }
-        recap_changed = tracker.recorder.take_changed();
-        recap_unseen = tracker.recorder.has_unseen();
+        let picked_up = tracker.recorder.take_picked_up();
+        farmed = !picked_up.is_empty() && core.farm_list.picked_up(&picked_up);
+        recap_changed = core.tracker.recorder.take_changed() || farmed;
+        recap_unseen = core.tracker.recorder.has_unseen();
     }
     for entry in debug_events {
         push_debug_event(app, entry);
@@ -164,6 +172,9 @@ fn handle_events(app: &AppHandle, state: &AppState, events: Vec<LogEvent>) {
         // The recap redraws itself; the settings' button shows "nouveau".
         if app.get_webview_window(RECAP_WINDOW).is_some() {
             let _ = app.emit_to(RECAP_WINDOW, "recap:changed", ());
+        }
+        if farmed && app.get_webview_window(FARM_WINDOW).is_some() {
+            let _ = app.emit_to(FARM_WINDOW, "farm:changed", ());
         }
         if app.get_webview_window(SETTINGS_WINDOW).is_some() {
             let _ = app.emit_to(SETTINGS_WINDOW, "recap:unseen", recap_unseen);

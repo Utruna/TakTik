@@ -7,13 +7,13 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tokio::sync::oneshot;
 
-use crate::app_state::{push_debug_event, AppState, LogReaderThread, SETTINGS_WINDOW};
+use crate::app_state::{push_debug_event, AppState, LogReaderThread, FARM_WINDOW, RECAP_WINDOW, SETTINGS_WINDOW};
 use crate::log_reader::now_ms;
 use crate::settings::{
     parse_port, DEFAULT_CAST_LIFETIME_MS, DEFAULT_ICON_SIZE, DEFAULT_MAX_VISIBLE_CASTS, MAX_CAST_LIFETIME_MS,
     MAX_ICON_SIZE, MAX_MAX_VISIBLE_CASTS, MIN_CAST_LIFETIME_MS, MIN_ICON_SIZE, MIN_MAX_VISIBLE_CASTS,
 };
-use crate::{autostart, ingame_window, loader_page, updates, whats_new};
+use crate::{autostart, icon_pack, ingame_window, loader_page, updates, whats_new};
 
 fn overlay_url(port: u16) -> String {
     format!("http://localhost:{port}")
@@ -306,12 +306,24 @@ pub async fn show_whats_new(app: AppHandle) {
     whats_new::show(&app, None);
 }
 
-/// For the "Récap des combats" window (ui/recap).
+/// For the "Récap des combats" window (ui/recap). The icons of looted items
+/// not downloaded yet are fetched meanwhile; the recap redraws when they're in.
 #[tauri::command]
-pub fn get_recap(state: State<AppState>) -> Value {
+pub fn get_recap(app: AppHandle, state: State<AppState>) -> Value {
     let core = state.core.lock_safe();
     let mut recap = core.tracker.recorder.to_json(&core.settings, &state.catalog);
     core.saved_fights.merge_into(&mut recap);
+    recap["farm"] = core.farm_list.to_json(&state.catalog);
+    let fight_loot = recap["fights"].as_array().into_iter().flatten().filter_map(|fight| fight["loot"].as_array());
+    let icon_ids: Vec<u64> = fight_loot
+        .chain(recap["farm"]["items"].as_array())
+        .chain(recap["farm"]["goals"].as_array())
+        .flatten()
+        .filter_map(|item| item["iconId"].as_u64())
+        .collect();
+    icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || {
+        let _ = app.emit_to(RECAP_WINDOW, "recap:changed", ());
+    });
     recap
 }
 
@@ -331,6 +343,327 @@ pub fn save_fight(state: State<AppState>, id: u64) -> Result<(), String> {
 #[tauri::command]
 pub fn delete_saved_fight(state: State<AppState>, saved_id: u64) -> bool {
     state.core.lock_safe().saved_fights.delete(saved_id)
+}
+
+/// The farm list's item picker: items whose name holds `query`.
+#[tauri::command]
+pub fn search_items(state: State<AppState>, query: String) -> Vec<Value> {
+    state
+        .catalog
+        .search_items(&query, 12)
+        .into_iter()
+        .map(|(name, icon_id)| json!({ "name": name, "icon": icon_pack::item_icon_path(icon_id), "iconId": icon_id }))
+        .collect()
+}
+
+/// Adds an item to the farm list (or sets its target).
+#[tauri::command]
+pub fn farm_add(app: AppHandle, state: State<AppState>, name: String, target: u64) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.add(&name, target);
+    farm_edited(&app);
+    result
+}
+
+#[tauri::command]
+pub fn farm_remove(app: AppHandle, state: State<AppState>, name: String) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.remove(&name);
+    farm_edited(&app);
+    result
+}
+
+/// The user's corrections on a farm list item: its target, its count.
+#[tauri::command]
+pub fn farm_update(
+    app: AppHandle,
+    state: State<AppState>,
+    name: String,
+    target: Option<u64>,
+    have: Option<u64>,
+) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.update(&name, target, have);
+    farm_edited(&app);
+    result
+}
+
+/// The versions of an item (one per rarity), for the farm list's "ce qu'il
+/// faut pour le crafter". Empty when it has no recipe.
+#[tauri::command]
+pub fn item_recipes(state: State<AppState>, name: String) -> Vec<Value> {
+    state
+        .catalog
+        .craft_variants(&name)
+        .into_iter()
+        .map(|(id, item, craftable)| json!({ "id": id, "rarity": item.rarity, "level": item.level, "craftable": craftable }))
+        .collect()
+}
+
+/// What `quantity` of item `id` takes (see Catalog::craft_plan); `owned`:
+/// the items the user marked as already had.
+#[tauri::command]
+pub fn craft_plan(state: State<AppState>, id: u64, quantity: u64, decompose: bool, owned: Vec<u64>) -> Value {
+    let owned = owned.into_iter().collect();
+    let plan = state.catalog.craft_plan(id, quantity.max(1), decompose, &owned);
+    let lines = |list: &[crate::catalog::PlanItem]| -> Vec<Value> {
+        list.iter()
+            .map(|line| {
+                json!({
+                    "id": line.id,
+                    "name": line.name,
+                    "quantity": line.quantity,
+                    "rarity": line.rarity,
+                    "owned": line.owned,
+                    "iconId": line.icon_id,
+                    "icon": line.icon_id.map(icon_pack::item_icon_path),
+                })
+            })
+            .collect()
+    };
+    json!({ "items": lines(&plan.items), "steps": lines(&plan.steps) })
+}
+
+#[derive(serde::Deserialize)]
+pub struct FarmEntry {
+    name: String,
+    quantity: u64,
+    /// How many the user already has.
+    #[serde(default)]
+    have: u64,
+}
+
+/// An item to craft: its recipe's resources join the farm list (see
+/// FarmList::add_goal).
+#[tauri::command]
+pub fn farm_add_goal(
+    app: AppHandle,
+    state: State<AppState>,
+    label: String,
+    name: String,
+    rarity: u64,
+    quantity: u64,
+    items: Vec<FarmEntry>,
+) -> Result<(), String> {
+    let items: Vec<(String, u64, u64)> = items.into_iter().map(|item| (item.name, item.quantity, item.have)).collect();
+    let result = state.core.lock_safe().farm_list.add_goal(&label, &name, rarity, quantity.max(1), &items);
+    farm_edited(&app);
+    result
+}
+
+/// Item `id` (a version with a recipe) to craft, `quantity` times: what it
+/// takes, broken down to the resources, joins the list as a goal.
+fn add_craft_goal(farm_list: &mut crate::farm_list::FarmList, catalog: &crate::catalog::Catalog, id: u64, quantity: u64) -> Result<String, String> {
+    let item = catalog.craft_item(id).filter(|_| catalog.has_recipe(id)).ok_or("Cet objet n'a pas de recette.")?;
+    let plan = catalog.craft_plan(id, quantity, true, &Default::default());
+    let resources: Vec<(String, u64, u64)> = plan.items.into_iter().map(|line| (line.name, line.quantity, 0)).collect();
+    let rarity = crate::catalog::rarity_label(item.rarity);
+    let name = &item.name;
+    let label = if quantity > 1 { format!("{quantity} × {name} ({rarity})") } else { format!("{name} ({rarity})") };
+    farm_list.add_goal(&label, name, item.rarity, quantity, &resources)?;
+    Ok(label)
+}
+
+/// One click, from item to farm to item to craft: its rarest version with a
+/// recipe, broken down to the resources, as many as its target.
+#[tauri::command]
+pub fn farm_craft_item(app: AppHandle, state: State<AppState>, name: String) -> Result<(), String> {
+    let mut core = state.core.lock_safe();
+    let quantity = core.farm_list.items().iter().find(|item| item.name == name).map_or(1, |item| item.target).max(1);
+    let variants = state.catalog.craft_variants(&name);
+    let (id, _, _) = variants.iter().rev().find(|(_, _, craftable)| *craftable).ok_or("Cet objet n'a pas de recette.")?;
+    let result = add_craft_goal(&mut core.farm_list, &state.catalog, *id, quantity).map(|_| ());
+    drop(core);
+    farm_edited(&app);
+    result
+}
+
+/// A builder's link: its build's equipment, each as the pack knows it (two
+/// of the same ring count twice), for the farm list's import.
+#[tauri::command]
+pub async fn import_build(app: AppHandle, url: String) -> Result<Value, String> {
+    let source = crate::build_import::parse_link(&url)?;
+    let build = crate::build_import::fetch(source).await?;
+    let state = app.state::<AppState>();
+    let catalog = &state.catalog;
+    let mut items: Vec<Value> = Vec::new();
+    for (slot, id) in &build.items {
+        if let Some(seen) = items.iter_mut().find(|item| item["id"] == *id) {
+            seen["count"] = json!(seen["count"].as_u64().unwrap_or(1) + 1);
+            continue;
+        }
+        let known = catalog.craft_item(*id);
+        let icon_id = known.and_then(|item| item.icon_id).or_else(|| known.and_then(|item| catalog.item_icon_id(&item.name)));
+        items.push(json!({
+            "id": id,
+            "slot": slot,
+            "count": 1,
+            "known": known.is_some(),
+            "name": known.map(|item| item.name.clone()),
+            "rarity": known.map(|item| item.rarity),
+            "level": known.map(|item| item.level),
+            "craftable": catalog.has_recipe(*id),
+            "iconId": icon_id,
+            "icon": icon_id.map(icon_pack::item_icon_path),
+        }));
+    }
+    let icon_ids: Vec<u64> = items.iter().filter_map(|item| item["iconId"].as_u64()).collect();
+    let handle = app.clone();
+    icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || {
+        let _ = handle.emit_to(RECAP_WINDOW, "recap:changed", ());
+    });
+    Ok(json!({ "site": build.site, "name": build.name, "level": build.level, "url": url.trim(), "items": items }))
+}
+
+#[derive(serde::Deserialize)]
+pub struct ImportChoice {
+    id: u64,
+    /// "craft": its resources; anything else: the item itself.
+    mode: String,
+    quantity: u64,
+}
+
+#[derive(serde::Deserialize)]
+pub struct ImportSource {
+    url: String,
+    name: String,
+    site: String,
+    level: Option<u64>,
+}
+
+/// The items of an imported build the user ticked: to craft, or to farm as
+/// such — all tied to the build.
+#[tauri::command]
+pub fn farm_import(app: AppHandle, state: State<AppState>, items: Vec<ImportChoice>, build: ImportSource) -> Result<(), String> {
+    let mut core = state.core.lock_safe();
+    let mut errors = Vec::new();
+    let (mut goals, mut alone) = (Vec::new(), Vec::new());
+    for choice in items {
+        let quantity = choice.quantity.max(1);
+        let Some(item) = state.catalog.craft_item(choice.id) else { continue };
+        let result = if choice.mode == "craft" {
+            add_craft_goal(&mut core.farm_list, &state.catalog, choice.id, quantity).map(|label| goals.push(label))
+        } else {
+            let target = core.farm_list.items().iter().find(|i| i.name == item.name && i.sources.is_empty()).map_or(0, |i| i.target);
+            core.farm_list.add(&item.name, target + quantity).map(|()| alone.push(item.name.clone()))
+        };
+        if let Err(error) = result {
+            errors.push(format!("{} : {error}", item.name));
+        }
+    }
+    let build = crate::farm_list::FarmBuild { url: build.url, name: build.name, site: build.site, level: build.level, hidden: false };
+    if let Err(error) = core.farm_list.link_to_build(build, &goals, &alone) {
+        errors.push(error);
+    }
+    drop(core);
+    farm_edited(&app);
+    if errors.is_empty() { Ok(()) } else { Err(errors.join(" · ")) }
+}
+
+/// Drag and drop in the farm list (see FarmList::move_entry).
+#[tauri::command]
+pub fn farm_move(
+    app: AppHandle,
+    state: State<AppState>,
+    kind: String,
+    key: String,
+    build: Option<String>,
+    before: Option<String>,
+) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.move_entry(&kind, &key, build.as_deref(), before.as_deref());
+    farm_edited(&app);
+    result
+}
+
+/// "Masquer" / "Afficher" in the farm list: kept out of the farm window or not.
+#[tauri::command]
+pub fn farm_set_hidden(app: AppHandle, state: State<AppState>, kind: String, key: String, hidden: bool) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.set_hidden(&kind, &key, hidden);
+    farm_edited(&app);
+    result
+}
+
+/// "Plus besoin" on a whole imported build.
+#[tauri::command]
+pub fn farm_remove_build(app: AppHandle, state: State<AppState>, url: String) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.remove_build(&url);
+    farm_edited(&app);
+    result
+}
+
+/// A build's link, in the browser — only a known builder's.
+#[tauri::command]
+pub fn open_build_link(url: String) -> Result<(), String> {
+    if !crate::build_import::is_builder_link(&url) {
+        return Err("Lien non reconnu.".into());
+    }
+    #[cfg(windows)]
+    {
+        // The link is a plain https URL of a known site (checked above).
+        std::process::Command::new("explorer").arg(&url).spawn().map(|_| ()).map_err(|e| e.to_string())
+    }
+    #[cfg(not(windows))]
+    {
+        tauri_plugin_opener::open_url(&url, None::<&str>).map_err(|e| e.to_string())
+    }
+}
+
+/// One click, from item to craft back to item to farm.
+#[tauri::command]
+pub fn farm_goal_to_item(app: AppHandle, state: State<AppState>, label: String) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.goal_to_item(&label);
+    farm_edited(&app);
+    result
+}
+
+/// "Plus besoin" on an item to craft.
+#[tauri::command]
+pub fn farm_remove_goal(app: AppHandle, state: State<AppState>, label: String) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.remove_goal(&label);
+    farm_edited(&app);
+    result
+}
+
+/// The farm window follows the list's edits made in the recap.
+fn farm_edited(app: &AppHandle) {
+    if app.get_webview_window(FARM_WINDOW).is_some() {
+        let _ = app.emit_to(FARM_WINDOW, "farm:changed", ());
+    }
+}
+
+/// For the "Suivi du farm" window (ui/farm). Like get_recap, fetches the
+/// icons not downloaded yet.
+#[tauri::command]
+pub fn get_farm(app: AppHandle, state: State<AppState>) -> Value {
+    let farm = state.core.lock_safe().farm_list.to_json(&state.catalog);
+    let icon_ids: Vec<u64> = farm["items"]
+        .as_array()
+        .into_iter()
+        .chain(farm["goals"].as_array())
+        .flatten()
+        .filter_map(|item| item["iconId"].as_u64())
+        .collect();
+    icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || {
+        let _ = app.emit_to(FARM_WINDOW, "farm:changed", ());
+    });
+    farm
+}
+
+// Async: a window built from a synchronous command never gets its web view.
+#[tauri::command]
+pub async fn show_farm_list(app: AppHandle) {
+    crate::show_farm_list(&app);
+}
+
+// Async, like show_farm_list.
+#[tauri::command]
+pub async fn show_farm(app: AppHandle) {
+    crate::show_farm_window(&app);
+}
+
+/// The farm window's pin: on top of the game, or a window like the others.
+#[tauri::command]
+pub fn set_farm_on_top(app: AppHandle, on_top: bool) {
+    if let Some(window) = app.get_webview_window(FARM_WINDOW) {
+        let _ = window.set_always_on_top(on_top);
+    }
 }
 
 /// The recap showed this fight: it's no longer "nouveau".

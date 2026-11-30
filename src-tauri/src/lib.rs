@@ -5,7 +5,9 @@
 
 pub mod app_state;
 pub mod autostart;
+pub mod build_import;
 pub mod catalog;
+pub mod farm_list;
 pub mod fight_recap;
 pub mod icon_pack;
 pub mod commands;
@@ -31,8 +33,9 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
-use app_state::{AppState, Core, LogReaderThread, RECAP_WINDOW, SETTINGS_WINDOW};
+use app_state::{AppState, Core, LogReaderThread, FARM_WINDOW, RECAP_WINDOW, SETTINGS_WINDOW};
 use catalog::Catalog;
+use farm_list::FarmList;
 use ingame_window::IngameMenuItem;
 use overlay_server::{FileSource, HudHandler, HudRequest, OverlayHub};
 use saved_fights::SavedFights;
@@ -84,13 +87,27 @@ pub fn show_settings_window(app: &AppHandle) {
 /// The "Récap des combats" window (ui/recap). Like the settings, it's
 /// destroyed on close, so it costs nothing while the app sits in the tray.
 pub fn show_recap_window(app: &AppHandle) {
+    open_recap(app, "fights");
+}
+
+/// The recap window opened on its farm list (the main window's "Liste de farm").
+pub fn show_farm_list(app: &AppHandle) {
+    open_recap(app, "farm");
+}
+
+/// `view`: "fights" or "farm", what the recap shows first.
+fn open_recap(app: &AppHandle, view: &str) {
     if let Some(window) = app.get_webview_window(RECAP_WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+        if view == "farm" {
+            let _ = app.emit_to(RECAP_WINDOW, "recap:view", view);
+        }
         return;
     }
     let built = WebviewWindowBuilder::new(app, RECAP_WINDOW, WebviewUrl::App("recap/index.html".into()))
+        .initialization_script(format!("window.__RECAP_VIEW__ = {};", serde_json::json!(view)))
         .title("Récap des combats — Taktik")
         .inner_size(1200.0, 820.0)
         .min_inner_size(960.0, 600.0)
@@ -99,6 +116,27 @@ pub fn show_recap_window(app: &AppHandle) {
         .build();
     if let Err(err) = built {
         eprintln!("[main] Failed to open the recap window: {err}");
+    }
+}
+
+/// The "Suivi du farm" window (ui/farm): the farm list's icons and how far
+/// each is, small and on top of the game. Destroyed on close, like the recap.
+pub fn show_farm_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(FARM_WINDOW) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let built = WebviewWindowBuilder::new(app, FARM_WINDOW, WebviewUrl::App("farm/index.html".into()))
+        .title("Suivi du farm — Taktik")
+        .inner_size(320.0, 380.0)
+        .min_inner_size(200.0, 160.0)
+        .always_on_top(true)
+        .background_color(tauri::window::Color(0x13, 0x1a, 0x1e, 0xff))
+        .build();
+    if let Err(err) = built {
+        eprintln!("[main] Failed to open the farm window: {err}");
     }
 }
 
@@ -175,7 +213,9 @@ fn setup(app: &AppHandle, launched_at_login: bool) -> Result<(), Box<dyn std::er
     let resolver = app.asset_resolver();
     let files: FileSource = Arc::new(move |path: &str| resolver.get(path.to_string()).map(|asset| asset.bytes));
     let pack_dir = icon_pack::dir(&data_dir);
-    let catalog = Catalog::load_with_pack(|path| files(path).is_some(), icon_pack::load_spells(&pack_dir));
+    let catalog = Catalog::load_with_pack(|path| files(path).is_some(), icon_pack::load_spells(&pack_dir))
+        .with_items(icon_pack::load_items(&pack_dir))
+        .with_crafts(icon_pack::load_crafts(&pack_dir));
     icon_pack::spawn_update(pack_dir);
 
     let handle = app.clone();
@@ -209,6 +249,7 @@ fn setup(app: &AppHandle, launched_at_login: bool) -> Result<(), Box<dyn std::er
             overlay_error: None,
             obs_loader_path,
             saved_fights: SavedFights::open(data_dir.join("saved_fights.json")),
+            farm_list: FarmList::open(data_dir.join("farm_list.json")),
         }),
         catalog,
         hub: Arc::new(OverlayHub::default()),
@@ -338,6 +379,26 @@ pub fn run() {
             commands::delete_fight,
             commands::save_fight,
             commands::delete_saved_fight,
+            commands::search_items,
+            commands::farm_add,
+            commands::farm_remove,
+            commands::farm_update,
+            commands::item_recipes,
+            commands::craft_plan,
+            commands::farm_add_goal,
+            commands::farm_remove_goal,
+            commands::farm_craft_item,
+            commands::farm_goal_to_item,
+            commands::import_build,
+            commands::farm_import,
+            commands::farm_remove_build,
+            commands::farm_set_hidden,
+            commands::farm_move,
+            commands::open_build_link,
+            commands::get_farm,
+            commands::show_farm,
+            commands::show_farm_list,
+            commands::set_farm_on_top,
             commands::has_unseen_fights,
             commands::show_recap,
             commands::get_ingame_overlay,

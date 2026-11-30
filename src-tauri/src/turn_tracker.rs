@@ -62,6 +62,12 @@ static XP_GAINED: LazyLock<Regex> = LazyLock::new(|| re(r"points\s+d'XP"));
 // "[Information (jeu)] Vous avez ramassé 4x Jeton Infernal ." — the loot, picked
 // up just before the fight ends: a fight that dropped some was won.
 static LOOT_PICKED: LazyLock<Regex> = LazyLock::new(|| re(r"\(jeu\)\]\s+Vous\s+avez\s+ramass[ée]"));
+// Its quantity and item: "4x Jeton Infernal ." (the name may hold dots, the
+// line ends with a lone one).
+static LOOT_ITEM: LazyLock<Regex> = LazyLock::new(|| re(r"ramass[ée]\s+([0-9][0-9\s]*)\s*x\s+(.+?)\s*\.?\s*$"));
+// "[Information (jeu)] Vous avez gagné 15 000 kamas." — a won fight's kamas.
+static KAMAS_WON: LazyLock<Regex> =
+    LazyLock::new(|| re(r"\(jeu\)\]\s+Vous\s+avez\s+gagn[ée]\s+([0-9][0-9\s]*)\s+kamas"));
 static XP_EARNER: LazyLock<Regex> = LazyLock::new(|| re(r"^(.+?)\s*:\s*\+[0-9][0-9\s]*points\s+d'XP"));
 static INVOKE: LazyLock<Regex> = LazyLock::new(|| re(r"^(.+?):\s+Invoque\s+(?:un\(e\)\s+(.+?)\s*$)?"));
 static TURN_END: LazyLock<Regex> = LazyLock::new(|| {
@@ -72,6 +78,18 @@ static FIGHTER_JOIN: LazyLock<Regex> = LazyLock::new(|| {
     re(r"\[_FL_\]\s+fightId=([0-9]+)\s+(.+?)\s+breed\s*:\s*([0-9]+).*?isControlledByAI=(true|false)")
 });
 static FIGHT_END: LazyLock<Regex> = LazyLock::new(|| re(r"\[FIGHT\]\s+End\s+fight"));
+// A trade between two players: "[Trade] Starting an exchange between Lueur
+// Pourpre (id=8820880) and Lueur Ambre (id=5039941)". Each client in it
+// writes the line: two copies, the two players are the user's own.
+static TRADE_START: LazyLock<Regex> =
+    LazyLock::new(|| re(r"\[Trade\]\s+Starting\s+an\s+exchange\s+between\s+(.+?)\s+\(id=[0-9]+\)\s+and\s+(.+?)\s+\(id=[0-9]+\)"));
+// What the other player gave, written once it's done (each client writes
+// the other's): "[Trade] le joueur Lueur Ambre donne : 0K ; 11xPelage de
+// Fléopard (refId=27052) 1xFragment de clef de Srambad (refId=29705) ".
+static TRADE_GIVES: LazyLock<Regex> = LazyLock::new(|| re(r"\[Trade\]\s+le\s+joueur\s+.+?\s+donne\s*:\s*[^;]*;(.*)$"));
+static TRADE_ITEM: LazyLock<Regex> = LazyLock::new(|| re(r"([0-9]+)x(.+?)\s*\(refId=[0-9]+\)"));
+/// The copies of a trade's start line (one per client in it) come this close.
+const TRADE_COPY_MS: i64 = 2000;
 static LOG_TIME: LazyLock<Regex> = LazyLock::new(|| re(r"([0-9]{2}):([0-9]{2}):([0-9]{2}),([0-9]{3})"));
 
 // The training dummy ("Poutch", logged "Sac à patates"): players summon it
@@ -194,6 +212,9 @@ pub struct CombatTurnTracker {
     line_groups: HashMap<String, LineGroup>,
     /// What the "Récap des combats" window shows.
     pub recorder: FightRecorder,
+    /// The trade going on: its two players, when it started (log clock),
+    /// and how many clients of the log are in it.
+    trade: Option<(String, i64, u32)>,
 }
 
 impl Default for CombatTurnTracker {
@@ -222,6 +243,7 @@ impl CombatTurnTracker {
             lone_cast: None,
             line_groups: HashMap::new(),
             recorder: FightRecorder::default(),
+            trade: None,
         }
     }
 
@@ -280,8 +302,39 @@ impl CombatTurnTracker {
             return out;
         }
 
+        // A trade: what another player gave counts for the farm list; a trade
+        // between two of the user's own characters (both clients write it)
+        // only moves things around, already counted when picked up.
+        if let Some(start) = TRADE_START.captures(line) {
+            let pair = format!("{}|{}", start[1].trim(), start[2].trim());
+            let now = log_time_ms(line).unwrap_or(0);
+            match self.trade.as_mut() {
+                Some((known, at, copies)) if *known == pair && (0..=TRADE_COPY_MS).contains(&(now - *at)) => *copies += 1,
+                _ => self.trade = Some((pair, now, 1)),
+            }
+            return out;
+        }
+        if let Some(gives) = TRADE_GIVES.captures(line) {
+            if self.trade.as_ref().is_none_or(|(_, _, copies)| *copies < 2) {
+                for item in TRADE_ITEM.captures_iter(&gives[1]) {
+                    let quantity = parse_amount(&item[1]);
+                    let name = item[2].trim();
+                    if quantity > 0 && !name.is_empty() {
+                        self.recorder.received(name, quantity);
+                    }
+                }
+            }
+            return out;
+        }
+
         if LOOT_PICKED.is_match(line) {
-            self.recorder.loot();
+            let item = LOOT_ITEM.captures(line).map(|c| (parse_amount(&c[1]), c[2].trim().to_string()));
+            let item = item.as_ref().filter(|(quantity, name)| *quantity > 0 && !name.is_empty());
+            self.recorder.loot(item.map(|(quantity, name)| (name.as_str(), *quantity)));
+            return out;
+        }
+        if let Some(kamas) = KAMAS_WON.captures(line) {
+            self.recorder.kamas(parse_amount(&kamas[1]));
             return out;
         }
 

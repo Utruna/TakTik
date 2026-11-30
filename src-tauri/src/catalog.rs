@@ -3,7 +3,7 @@
 //! the downloaded icon pack's spells (see icon_pack), on top.
 
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const SPELL_ICONS_JSON: &str = include_str!("../../data/spellIcons.json");
 
@@ -38,9 +38,247 @@ pub struct Catalog {
     pub class_icons: Map<String, Value>,
     /// One sample cast per class, for the settings page's overlay preview.
     pub preview_pool: Value,
+    /// Item name (French, as the loot lines write it) -> icon id, from the
+    /// icon pack (see icon_pack::load_items). Empty without a pack.
+    item_icons: HashMap<String, u64>,
+    /// The game's recipes (from Ankama's public game data, via the pack).
+    crafts: Crafts,
+}
+
+/// An item a recipe names, as a product or an ingredient.
+#[derive(Debug, Clone)]
+pub struct CraftItem {
+    pub name: String,
+    /// The game's code: 0 Commun, 1 Inhabituel, 2 Rare, 3 Mythique,
+    /// 4 Légendaire, 5 Relique, 6 Souvenir, 7 Épique.
+    pub rarity: u64,
+    pub level: u64,
+    pub icon_id: Option<u64>,
+}
+
+#[derive(Debug, Default)]
+pub struct Crafts {
+    items: HashMap<u64, CraftItem>,
+    /// Product id -> (how many one craft makes, [(ingredient id, quantity)]).
+    recipes: HashMap<u64, (u64, Vec<(u64, u64)>)>,
+}
+
+/// The game's rarities, by code, as the game names them.
+pub const RARITIES: [&str; 8] = ["Commun", "Inhabituel", "Rare", "Mythique", "Légendaire", "Relique", "Souvenir", "Épique"];
+
+pub fn rarity_label(rarity: u64) -> &'static str {
+    usize::try_from(rarity).ok().and_then(|r| RARITIES.get(r)).copied().unwrap_or("?")
+}
+
+/// One line of a craft plan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlanItem {
+    pub id: u64,
+    pub name: String,
+    pub quantity: u64,
+    pub icon_id: Option<u64>,
+    pub rarity: u64,
+    /// The user has it already: not to farm (nor, for a crafted step,
+    /// what it's made of).
+    pub owned: bool,
+}
+
+/// What a craft takes: the things to farm (`items`) and, when broken down,
+/// the crafted steps on the way (`steps`), which can be marked as owned too.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct CraftPlan {
+    pub items: Vec<PlanItem>,
+    pub steps: Vec<PlanItem>,
+}
+
+/// How deep a recipe is broken down at most (and what stops a loop).
+const MAX_CRAFT_DEPTH: usize = 8;
+
+impl Crafts {
+    /// The pack's "crafts": `{ "items": { id: [name, rarity, level, gfx|null] },
+    /// "recipes": { productId: [yield, [[ingredientId, quantity], …]] } }`.
+    pub fn from_json(value: &Value) -> Self {
+        let num = |v: &Value| v.as_u64();
+        let items = value["items"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter_map(|(id, item)| {
+                Some((id.parse().ok()?, CraftItem {
+                    name: item[0].as_str()?.to_string(),
+                    rarity: num(&item[1]).unwrap_or(0),
+                    level: num(&item[2]).unwrap_or(0),
+                    icon_id: num(&item[3]),
+                }))
+            })
+            .collect::<HashMap<u64, CraftItem>>();
+        let recipes = value["recipes"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter_map(|(id, recipe)| {
+                let ingredients: Vec<(u64, u64)> = recipe[1]
+                    .as_array()?
+                    .iter()
+                    .filter_map(|pair| Some((num(&pair[0])?, num(&pair[1])?)))
+                    .filter(|(ingredient, quantity)| *quantity > 0 && items.contains_key(ingredient))
+                    .collect();
+                let product: u64 = id.parse().ok()?;
+                (items.contains_key(&product) && !ingredients.is_empty())
+                    .then(|| (product, (num(&recipe[0]).unwrap_or(1).max(1), ingredients)))
+            })
+            .collect();
+        Self { items, recipes }
+    }
 }
 
 impl Catalog {
+    /// Adds the icon pack's items (name -> icon id).
+    pub fn with_items(mut self, items: HashMap<String, u64>) -> Self {
+        self.item_icons = items;
+        self
+    }
+
+    /// Adds the recipes. Items only they name become findable too, and their
+    /// icons win: they're the game's current items, where the client's table
+    /// can name an old one (with a generic icon) the same.
+    pub fn with_crafts(mut self, crafts: Crafts) -> Self {
+        let mut items: Vec<&CraftItem> = crafts.items.values().filter(|item| item.icon_id.is_some()).collect();
+        // Several rarities of one name: the rarest's icon (usually all the same).
+        items.sort_by_key(|item| item.rarity);
+        for item in items {
+            if let Some(icon_id) = item.icon_id {
+                self.item_icons.insert(item.name.clone(), icon_id);
+            }
+        }
+        self.crafts = crafts;
+        self
+    }
+
+    /// An item the recipes (or the equipment list) know, by its game id.
+    pub fn craft_item(&self, id: u64) -> Option<&CraftItem> {
+        self.crafts.items.get(&id)
+    }
+
+    pub fn has_recipe(&self, id: u64) -> bool {
+        self.crafts.recipes.contains_key(&id)
+    }
+
+    /// The versions of an item, one per rarity (same name: the game's Rare
+    /// and Mythique of a piece): (id, the item, whether it has a recipe), by
+    /// rarity. Empty when none has a recipe (nothing to break down).
+    pub fn craft_variants(&self, name: &str) -> Vec<(u64, &CraftItem, bool)> {
+        let mut found: Vec<(u64, &CraftItem, bool)> = self
+            .crafts
+            .items
+            .iter()
+            .filter(|(_, item)| item.name == name)
+            .map(|(id, item)| (*id, item, self.crafts.recipes.contains_key(id)))
+            .collect();
+        if !found.iter().any(|(_, _, craftable)| *craftable) {
+            return Vec::new();
+        }
+        found.sort_by_key(|(id, item, _)| (item.rarity, item.level, *id));
+        found
+    }
+
+    /// What `quantity` of item `id` takes: its recipe's ingredients, each
+    /// broken down in turn when `decompose` (down to what has no recipe —
+    /// what's dropped or gathered). `owned`: items the user already has —
+    /// listed as such, and never broken down. By item, in order of first need.
+    pub fn craft_plan(&self, id: u64, quantity: u64, decompose: bool, owned: &HashSet<u64>) -> CraftPlan {
+        let mut plan = CraftPlan::default();
+        let mut stack = vec![id];
+        if let Some((makes, ingredients)) = self.crafts.recipes.get(&id) {
+            let crafts = quantity.div_ceil(*makes);
+            for (ingredient, per_craft) in ingredients {
+                self.need(*ingredient, per_craft * crafts, decompose, owned, &mut stack, &mut plan);
+            }
+        }
+        plan
+    }
+
+    fn need(&self, id: u64, quantity: u64, decompose: bool, owned: &HashSet<u64>, stack: &mut Vec<u64>, plan: &mut CraftPlan) {
+        let Some(item) = self.crafts.items.get(&id) else { return };
+        let is_owned = owned.contains(&id);
+        let recipe = self
+            .crafts
+            .recipes
+            .get(&id)
+            .filter(|_| decompose && stack.len() < MAX_CRAFT_DEPTH && !stack.contains(&id));
+        let line = |list: &mut Vec<PlanItem>| match list.iter_mut().find(|line| line.id == id) {
+            Some(line) => line.quantity += quantity,
+            None => list.push(PlanItem {
+                id,
+                name: item.name.clone(),
+                quantity,
+                icon_id: item.icon_id.or_else(|| self.item_icon_id(&item.name)),
+                rarity: item.rarity,
+                owned: is_owned,
+            }),
+        };
+        match recipe {
+            Some((makes, ingredients)) => {
+                line(&mut plan.steps);
+                if is_owned {
+                    return;
+                }
+                let crafts = quantity.div_ceil(*makes);
+                stack.push(id);
+                for (ingredient, per_craft) in ingredients {
+                    self.need(*ingredient, per_craft * crafts, decompose, owned, stack, plan);
+                }
+                stack.pop();
+            }
+            None => line(&mut plan.items),
+        }
+    }
+
+    /// The icon id of a looted item, if the pack knows it.
+    pub fn item_icon_id(&self, name: &str) -> Option<u64> {
+        self.item_icons.get(name).copied()
+    }
+
+    /// Items whose name holds `query` (case and accents aside): the ones
+    /// starting with it first, then the shortest names, at most `limit`.
+    pub fn search_items(&self, query: &str, limit: usize) -> Vec<(&str, u64)> {
+        let query = fold(query.trim());
+        if query.is_empty() {
+            return Vec::new();
+        }
+        let mut found: Vec<(bool, &str, u64)> = self
+            .item_icons
+            .iter()
+            .filter_map(|(name, id)| {
+                let folded = fold(name);
+                folded.find(&query).map(|at| (at != 0, name.as_str(), *id))
+            })
+            .collect();
+        found.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.chars().count().cmp(&b.1.chars().count())).then(a.1.cmp(b.1)));
+        found.into_iter().take(limit).map(|(_, name, id)| (name, id)).collect()
+    }
+}
+
+/// Lowercase, French accents dropped: "Épée" and "epee" match.
+pub fn fold(text: &str) -> String {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'à' | 'â' | 'ä' | 'á' | 'ã' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'î' | 'ï' | 'í' | 'ì' => 'i',
+            'ô' | 'ö' | 'ó' | 'ò' | 'õ' => 'o',
+            'û' | 'ü' | 'ù' | 'ú' => 'u',
+            'ç' => 'c',
+            'ÿ' => 'y',
+            '\u{2019}' => '\'',
+            other => other,
+        })
+        .collect()
+}
+
+impl Catalog {
+
     /// `has_asset` tells whether a ui/ file exists (the class emblems).
     pub fn load(has_asset: impl Fn(&str) -> bool) -> Self {
         Self::load_with_pack(has_asset, None)
@@ -98,7 +336,13 @@ impl Catalog {
             .map(|(class, path)| (class.to_string(), json!(path)))
             .collect();
 
-        Self { spell_icons, class_icons, preview_pool: Value::Array(preview_pool) }
+        Self {
+            spell_icons,
+            class_icons,
+            preview_pool: Value::Array(preview_pool),
+            item_icons: HashMap::new(),
+            crafts: Crafts::default(),
+        }
     }
 
     /// A spell's icon, scoped to the caster's class when known (this is what

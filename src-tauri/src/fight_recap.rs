@@ -30,6 +30,10 @@ use crate::settings::SettingsStore;
 
 /// Fights kept for the session, oldest dropped first.
 const MAX_FIGHTS: usize = 30;
+/// Loot written this soon after a fight ended is still that fight's: with
+/// several clients on the log, the first one's "End fight" can close the
+/// fight before another client has written what it picked up.
+const LATE_LOOT_MS: i64 = 3000;
 
 pub const ELEMENTS: [&str; 7] = ["Feu", "Eau", "Terre", "Air", "Neutre", "Lumière", "Stasis"];
 
@@ -168,6 +172,12 @@ struct FightRecord {
     foes: HashMap<String, u64>,
     /// Effect name ("Marque Husse") -> the ally it belongs to.
     effect_owners: HashMap<String, String>,
+    /// What the client(s) writing the log picked up at the end ("Vous avez
+    /// ramassé 4x Jeton Imparfait ."): item -> quantity, in order of first
+    /// pick-up. The log says "Vous", never which hero: it's the account's.
+    loot: Vec<(String, u64)>,
+    /// "Vous avez gagné 89 kamas."
+    kamas: u64,
 }
 
 impl FightRecord {
@@ -194,6 +204,9 @@ pub struct FightRecorder {
     unseen: HashSet<u64>,
     /// Something worth redrawing the recap for happened.
     changed: bool,
+    /// Every item picked up since last asked, fight or not (for the farm
+    /// list, see `take_picked_up`).
+    picked_up: Vec<(String, u64)>,
 }
 
 impl FightRecorder {
@@ -220,6 +233,8 @@ impl FightRecorder {
                 fighters: Vec::new(),
                 foes: HashMap::new(),
                 effect_owners: HashMap::new(),
+                loot: Vec::new(),
+                kamas: 0,
             });
         }
         let fight = self.current.as_mut().expect("just set");
@@ -367,12 +382,47 @@ impl FightRecorder {
         }
     }
 
-    /// Loot picked up while a fight is open: it was won. Outside a fight
-    /// (gathering, a drop picked up later) it says nothing.
-    pub fn loot(&mut self) {
-        if let Some(fight) = self.current.as_mut() {
-            fight.victory = true;
+    /// Loot picked up while a fight is open (or just after it ended, see
+    /// `LATE_LOOT_MS`): it was won, and the item goes to its loot. Outside a
+    /// fight (gathering, a drop picked up later) it says nothing of a fight,
+    /// but still counts for the farm list. `item`: its name and quantity,
+    /// when the line could be read.
+    pub fn loot(&mut self, item: Option<(&str, u64)>) {
+        if let Some((name, quantity)) = item {
+            self.picked_up.push((name.to_string(), quantity));
         }
+        let Some(fight) = self.loot_fight() else { return };
+        fight.victory = true;
+        if let Some((name, quantity)) = item {
+            add_to(&mut fight.loot, name.to_string(), quantity);
+        }
+        self.changed = true;
+    }
+
+    /// An item received outside of any pick-up (a trade): for the farm list
+    /// only, never a fight's loot.
+    pub fn received(&mut self, name: &str, quantity: u64) {
+        self.picked_up.push((name.to_string(), quantity));
+    }
+
+    /// Kamas won at the end of a fight (same rules as `loot`).
+    pub fn kamas(&mut self, amount: u64) {
+        let Some(fight) = self.loot_fight() else { return };
+        fight.victory = true;
+        fight.kamas += amount;
+        self.changed = true;
+    }
+
+    /// The fight loot written now belongs to: the open one, else the last
+    /// one if it ended a moment ago.
+    fn loot_fight(&mut self) -> Option<&mut FightRecord> {
+        if self.current.is_some() {
+            return self.current.as_mut();
+        }
+        let clock = self.clock?;
+        let last = self.history.last_mut()?;
+        let ended = last.ended_clock?;
+        (clock >= ended && clock - ended <= LATE_LOOT_MS).then_some(last)
     }
 
     pub fn finish(&mut self) {
@@ -391,6 +441,12 @@ impl FightRecorder {
             self.unseen.remove(&dropped.id);
         }
         self.changed = true;
+    }
+
+    /// The items picked up since last asked, in or out of a fight (then
+    /// forgets them).
+    pub fn take_picked_up(&mut self) -> Vec<(String, u64)> {
+        std::mem::take(&mut self.picked_up)
     }
 
     /// Whether the recap needs redrawing since last asked (then clears it).
@@ -486,6 +542,16 @@ impl FightRecorder {
                     "foes": foes.iter().map(|(name, _)| name).collect::<Vec<_>>(),
                     "isNew": self.unseen.contains(&fight.id),
                     "fighters": fighters,
+                    "loot": fight.loot.iter().map(|(name, quantity)| {
+                        let icon_id = catalog.item_icon_id(name);
+                        json!({
+                            "name": name,
+                            "quantity": quantity,
+                            "iconId": icon_id,
+                            "icon": icon_id.map(crate::icon_pack::item_icon_path),
+                        })
+                    }).collect::<Vec<_>>(),
+                    "kamas": fight.kamas,
                 })
             })
             .collect();
