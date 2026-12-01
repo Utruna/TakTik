@@ -464,3 +464,17 @@ button.rc-loot-item:hover .rc-loot-add, button.rc-loot-item:focus-visible .rc-lo
 @media (prefers-reduced-motion: reduce) {
   .rc-drag-ghost { transition: none !important; }
 }
+
+/* Syncing a build already in the list. */
+.rc-import.resync { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.rc-resync-tag, .rc-new-tag {
+  padding: 0 7px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 16px; text-transform: uppercase;
+}
+.rc-resync-tag { margin-right: 8px; background: var(--accent); color: var(--accent-ink); }
+.rc-new-tag { margin-left: 8px; border: 1px solid var(--accent); color: var(--accent); }
+.rc-import-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.rc-import-note.removed { color: var(--warn); }
+
+.rc-import-name { display: flex; align-items: center; min-width: 0; }
+.rc-import-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-new-tag { flex-shrink: 0; }

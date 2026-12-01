@@ -39,8 +39,8 @@ function isShown(item, farm) {
   if (item.hidden) return false;
   const hiddenBuilds = new Set((farm.builds || []).filter((b) => b.hidden).map((b) => b.url));
   if (item.build && hiddenBuilds.has(item.build)) return false;
-  if (!item.sources?.length) return true;
-  const goals = (farm.goals || []).filter((goal) => item.sources.includes(goal.label));
+  if (!item.goalIds?.length) return true;
+  const goals = (farm.goals || []).filter((goal) => item.goalIds.includes(goal.id));
   if (!goals.length) return true;
   return goals.some((goal) => !goal.hidden && !(goal.build && hiddenBuilds.has(goal.build)));
 }

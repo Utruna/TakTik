@@ -33,6 +33,25 @@ pub enum Source {
     Extra(extra::Source),
 }
 
+impl Source {
+    /// The build's own link, whatever form of it was pasted (`/edit`, a
+    /// trailing slash, upper case…): what identifies a build in the farm list.
+    pub fn canonical_url(&self) -> String {
+        match self {
+            Source::Wakfuli(uuid) => format!("https://wakfuli.com/builder/{}", uuid.to_ascii_lowercase()),
+            Source::Zenith(code) => format!("https://zenithwakfu.com/builder/{code}"),
+            Source::Stratfu(code) => format!("https://stratfu.fr/builder/?b={code}"),
+            #[cfg(taktik_extra_builders)]
+            Source::Extra(source) => extra::canonical_url(source),
+        }
+    }
+}
+
+/// The canonical link of a pasted one, if it's a build's.
+pub fn canonical_link(text: &str) -> Option<String> {
+    parse_link(text).ok().map(|source| source.canonical_url())
+}
+
 /// A build as the site has it: its name and its equipment, (slot, item id).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportedBuild {

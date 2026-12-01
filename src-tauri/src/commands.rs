@@ -442,23 +442,23 @@ pub fn farm_add_goal(
     quantity: u64,
     items: Vec<FarmEntry>,
 ) -> Result<(), String> {
-    let items: Vec<(String, u64, u64)> = items.into_iter().map(|item| (item.name, item.quantity, item.have)).collect();
-    let result = state.core.lock_safe().farm_list.add_goal(&label, &name, rarity, quantity.max(1), &items);
+    let resources: Vec<(String, u64, u64)> = items.into_iter().map(|item| (item.name, item.quantity, item.have)).collect();
+    let spec = crate::farm_list::GoalSpec { label, name, rarity, quantity: quantity.max(1), resources };
+    let result = state.core.lock_safe().farm_list.add_goal(&spec).map(|_| ());
     farm_edited(&app);
     result
 }
 
-/// Item `id` (a version with a recipe) to craft, `quantity` times: what it
-/// takes, broken down to the resources, joins the list as a goal.
-fn add_craft_goal(farm_list: &mut crate::farm_list::FarmList, catalog: &crate::catalog::Catalog, id: u64, quantity: u64) -> Result<String, String> {
+/// Item `id` (a version with a recipe) to craft, `quantity` times: its goal,
+/// what it takes broken down to the resources.
+fn craft_goal(catalog: &crate::catalog::Catalog, id: u64, quantity: u64) -> Result<crate::farm_list::GoalSpec, String> {
     let item = catalog.craft_item(id).filter(|_| catalog.has_recipe(id)).ok_or("Cet objet n'a pas de recette.")?;
     let plan = catalog.craft_plan(id, quantity, true, &Default::default());
-    let resources: Vec<(String, u64, u64)> = plan.items.into_iter().map(|line| (line.name, line.quantity, 0)).collect();
+    let resources = plan.items.into_iter().map(|line| (line.name, line.quantity, 0)).collect();
     let rarity = crate::catalog::rarity_label(item.rarity);
     let name = &item.name;
     let label = if quantity > 1 { format!("{quantity} × {name} ({rarity})") } else { format!("{name} ({rarity})") };
-    farm_list.add_goal(&label, name, item.rarity, quantity, &resources)?;
-    Ok(label)
+    Ok(crate::farm_list::GoalSpec { label, name: name.clone(), rarity: item.rarity, quantity, resources })
 }
 
 /// One click, from item to farm to item to craft: its rarest version with a
@@ -466,20 +466,30 @@ fn add_craft_goal(farm_list: &mut crate::farm_list::FarmList, catalog: &crate::c
 #[tauri::command]
 pub fn farm_craft_item(app: AppHandle, state: State<AppState>, name: String) -> Result<(), String> {
     let mut core = state.core.lock_safe();
-    let quantity = core.farm_list.items().iter().find(|item| item.name == name).map_or(1, |item| item.target).max(1);
+    let item = core.farm_list.items().iter().find(|item| item.name == name);
+    let (quantity, build) = item.map_or((1, None), |item| (item.target.max(1), item.build.clone()));
     let variants = state.catalog.craft_variants(&name);
     let (id, _, _) = variants.iter().rev().find(|(_, _, craftable)| *craftable).ok_or("Cet objet n'a pas de recette.")?;
-    let result = add_craft_goal(&mut core.farm_list, &state.catalog, *id, quantity).map(|_| ());
+    let spec = craft_goal(&state.catalog, *id, quantity)?;
+    let result = core.farm_list.add_goal(&spec).and_then(|goal| {
+        // Still in the build it was farmed for.
+        match build {
+            Some(url) => core.farm_list.move_entry("goal", &goal.to_string(), Some(&url), None),
+            None => Ok(()),
+        }
+    });
     drop(core);
     farm_edited(&app);
     result
 }
 
 /// A builder's link: its build's equipment, each as the pack knows it (two
-/// of the same ring count twice), for the farm list's import.
+/// of the same ring count twice), for the farm list's import — or its
+/// "Resynchroniser". `url` in the answer is the build's canonical link.
 #[tauri::command]
 pub async fn import_build(app: AppHandle, url: String) -> Result<Value, String> {
     let source = crate::build_import::parse_link(&url)?;
+    let canonical = source.canonical_url();
     let build = crate::build_import::fetch(source).await?;
     let state = app.state::<AppState>();
     let catalog = &state.catalog;
@@ -509,7 +519,7 @@ pub async fn import_build(app: AppHandle, url: String) -> Result<Value, String> 
     icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || {
         let _ = handle.emit_to(RECAP_WINDOW, "recap:changed", ());
     });
-    Ok(json!({ "site": build.site, "name": build.name, "level": build.level, "url": url.trim(), "items": items }))
+    Ok(json!({ "site": build.site, "name": build.name, "level": build.level, "url": canonical, "items": items }))
 }
 
 #[derive(serde::Deserialize)]
@@ -526,35 +536,60 @@ pub struct ImportSource {
     name: String,
     site: String,
     level: Option<u64>,
+    /// Its equipment left unticked (game ids).
+    #[serde(default)]
+    skipped: Vec<u64>,
 }
 
-/// The items of an imported build the user ticked: to craft, or to farm as
-/// such — all tied to the build.
+/// The items of an imported (or synced) build the user ticked: to craft, or
+/// to farm as such — all tied to the build, replacing what came from it
+/// before. Everything is checked first: nothing is written unless all of it
+/// can be.
 #[tauri::command]
 pub fn farm_import(app: AppHandle, state: State<AppState>, items: Vec<ImportChoice>, build: ImportSource) -> Result<(), String> {
-    let mut core = state.core.lock_safe();
+    // A builder's build, saved by its canonical link (never a string as sent).
+    let source = crate::build_import::parse_link(&build.url)?;
+    if matches!(source, crate::build_import::Source::Stratfu(_)) {
+        return Err("Ce site ne laisse pas lire ses builds.".into());
+    }
+    let url = source.canonical_url();
+
+    let mut goals = Vec::new();
+    let mut alone: Vec<(String, u64)> = Vec::new();
     let mut errors = Vec::new();
-    let (mut goals, mut alone) = (Vec::new(), Vec::new());
-    for choice in items {
+    for choice in &items {
         let quantity = choice.quantity.max(1);
-        let Some(item) = state.catalog.craft_item(choice.id) else { continue };
-        let result = if choice.mode == "craft" {
-            add_craft_goal(&mut core.farm_list, &state.catalog, choice.id, quantity).map(|label| goals.push(label))
-        } else {
-            let target = core.farm_list.items().iter().find(|i| i.name == item.name && i.sources.is_empty()).map_or(0, |i| i.target);
-            core.farm_list.add(&item.name, target + quantity).map(|()| alone.push(item.name.clone()))
+        let Some(item) = state.catalog.craft_item(choice.id) else {
+            errors.push(format!("Objet {} inconnu", choice.id));
+            continue;
         };
-        if let Err(error) = result {
-            errors.push(format!("{} : {error}", item.name));
+        if choice.mode == "craft" {
+            match craft_goal(&state.catalog, choice.id, quantity) {
+                Ok(spec) => goals.push(spec),
+                Err(error) => errors.push(format!("{} : {error}", item.name)),
+            }
+        } else {
+            match alone.iter_mut().find(|(name, _)| *name == item.name) {
+                Some((_, total)) => *total += quantity,
+                None => alone.push((item.name.clone(), quantity)),
+            }
         }
     }
-    let build = crate::farm_list::FarmBuild { url: build.url, name: build.name, site: build.site, level: build.level, hidden: false };
-    if let Err(error) = core.farm_list.link_to_build(build, &goals, &alone) {
-        errors.push(error);
+    if !errors.is_empty() {
+        return Err(format!("Rien n'a été ajouté. {}", errors.join(" · ")));
     }
-    drop(core);
+
+    let build = crate::farm_list::FarmBuild {
+        url,
+        name: build.name,
+        site: build.site,
+        level: build.level,
+        hidden: false,
+        skipped: build.skipped,
+    };
+    let result = state.core.lock_safe().farm_list.import_build(build, &goals, &alone);
     farm_edited(&app);
-    if errors.is_empty() { Ok(()) } else { Err(errors.join(" · ")) }
+    result
 }
 
 /// Drag and drop in the farm list (see FarmList::move_entry).
@@ -607,16 +642,16 @@ pub fn open_build_link(url: String) -> Result<(), String> {
 
 /// One click, from item to craft back to item to farm.
 #[tauri::command]
-pub fn farm_goal_to_item(app: AppHandle, state: State<AppState>, label: String) -> Result<(), String> {
-    let result = state.core.lock_safe().farm_list.goal_to_item(&label);
+pub fn farm_goal_to_item(app: AppHandle, state: State<AppState>, id: u64) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.goal_to_item(id);
     farm_edited(&app);
     result
 }
 
 /// "Plus besoin" on an item to craft.
 #[tauri::command]
-pub fn farm_remove_goal(app: AppHandle, state: State<AppState>, label: String) -> Result<(), String> {
-    let result = state.core.lock_safe().farm_list.remove_goal(&label);
+pub fn farm_remove_goal(app: AppHandle, state: State<AppState>, id: u64) -> Result<(), String> {
+    let result = state.core.lock_safe().farm_list.remove_goal(id);
     farm_edited(&app);
     result
 }

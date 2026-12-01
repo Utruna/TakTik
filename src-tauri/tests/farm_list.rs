@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use taktik_lib::catalog::Catalog;
-use taktik_lib::farm_list::FarmList;
+use taktik_lib::farm_list::{FarmBuild, FarmList, GoalSpec};
 use taktik_lib::turn_tracker::CombatTurnTracker;
 
 fn temp_path() -> std::path::PathBuf {
@@ -143,122 +143,168 @@ fn breaks_a_recipe_down_to_what_is_farmed() {
     assert!(plan(5, 1, true, &[]).0.is_empty());
 }
 
+fn spec(label: &str, name: &str, rarity: u64, resources: &[(&str, u64, u64)]) -> GoalSpec {
+    GoalSpec {
+        label: label.into(),
+        name: name.into(),
+        rarity,
+        quantity: 1,
+        resources: resources.iter().map(|(n, q, h)| (n.to_string(), *q, *h)).collect(),
+    }
+}
+
+fn build(url: &str) -> FarmBuild {
+    FarmBuild { url: url.into(), name: "Hupper mêlée".into(), site: "Zenith".into(), level: Some(200), hidden: false, skipped: vec![] }
+}
+
+fn sources(list: &FarmList, name: &str) -> Vec<String> {
+    let item = list.items().iter().find(|i| i.name == name).unwrap();
+    list.goals().iter().filter(|g| item.goals.contains(&g.id)).map(|g| g.label.clone()).collect()
+}
+
 #[test]
 fn a_goal_adds_to_the_targets_and_plus_besoin_takes_it_back() {
     let path = temp_path();
     let mut list = FarmList::open(path.clone());
     let belt = "Ceinture de Mort-brûlé (Mythique)";
-    let needs = |list: &[(&str, u64, u64)]| list.iter().map(|(n, q, h)| (n.to_string(), *q, *h)).collect::<Vec<_>>();
     list.add("Chair de Mort-brûlé", 5).unwrap();
     // The belt itself, added on its own first: the goal takes its place.
     list.add("Ceinture de Mort-brûlé", 1).unwrap();
     // 4 Bois already in the bag.
-    list.add_goal(belt, "Ceinture de Mort-brûlé", 3, 1, &needs(&[("Chair de Mort-brûlé", 10, 0), ("Bois", 9, 4)])).unwrap();
-    list.add_goal(belt, "Ceinture de Mort-brûlé", 3, 1, &needs(&[("Bois", 1, 0)])).unwrap();
-    list.add_goal("Dague Ario (Légendaire)", "Dague Ario", 4, 1, &needs(&[("Bois", 2, 0)])).unwrap();
+    let belt_id = list.add_goal(&spec(belt, "Ceinture de Mort-brûlé", 3, &[("Chair de Mort-brûlé", 10, 0), ("Bois", 9, 4)])).unwrap();
+    // The same goal again adds up.
+    assert_eq!(list.add_goal(&spec(belt, "Ceinture de Mort-brûlé", 3, &[("Bois", 1, 0)])).unwrap(), belt_id);
+    let dague = list.add_goal(&spec("Dague Ario (Légendaire)", "Dague Ario", 4, &[("Bois", 2, 0)])).unwrap();
     let items = list.items();
     assert_eq!((items[0].name.as_str(), items[0].target, items[0].have), ("Chair de Mort-brûlé", 15, 0));
     assert_eq!((items[1].name.as_str(), items[1].target, items[1].have), ("Bois", 12, 4));
-    assert_eq!(items[1].sources, [belt, "Dague Ario (Légendaire)"]);
+    assert_eq!(sources(&list, "Bois"), [belt, "Dague Ario (Légendaire)"]);
     assert_eq!(list.goals().len(), 2);
     assert!(!list.items().iter().any(|item| item.name == "Ceinture de Mort-brûlé"));
     assert_eq!(list.goals()[0].resources, [("Chair de Mort-brûlé".to_string(), 10), ("Bois".to_string(), 10)]);
     // 0/10 Chair, 4/10 Bois.
     assert!((list.goal_completion(&list.goals()[0]) - 0.2).abs() < 1e-9);
 
-    // Kept on disk.
+    // Kept on disk, ids included.
     assert_eq!(FarmList::open(path.clone()).goals(), list.goals());
 
     // No more need for the belt: the Chair keeps its own 5, the Bois the Dague's 2.
-    list.remove_goal(belt).unwrap();
+    list.remove_goal(belt_id).unwrap();
     let items = list.items();
     assert_eq!((items[0].name.as_str(), items[0].target), ("Chair de Mort-brûlé", 5));
     assert_eq!((items[1].name.as_str(), items[1].target), ("Bois", 2));
-    assert_eq!(items[1].sources, ["Dague Ario (Légendaire)"]);
+    assert_eq!(sources(&list, "Bois"), ["Dague Ario (Légendaire)"]);
     // Back to farming the Dague itself: its Bois go, the Dague joins the list.
-    list.goal_to_item("Dague Ario (Légendaire)").unwrap();
+    list.goal_to_item(dague).unwrap();
     let names: Vec<(&str, u64)> = list.items().iter().map(|item| (item.name.as_str(), item.target)).collect();
     assert_eq!(names, [("Chair de Mort-brûlé", 5), ("Dague Ario", 1)]);
     list.remove("Dague Ario").unwrap();
     assert_eq!(list.items().len(), 1);
     assert!(list.goals().is_empty());
-    assert!(list.remove_goal("Dague Ario (Légendaire)").is_err());
+    assert!(list.remove_goal(dague).is_err());
 }
 
 #[test]
-fn what_came_from_a_build_stays_tied_to_it() {
-    use taktik_lib::farm_list::FarmBuild;
+fn reimporting_a_build_replaces_what_came_from_it() {
     let path = temp_path();
     let mut list = FarmList::open(path.clone());
-    let needs = |list: &[(&str, u64, u64)]| list.iter().map(|(n, q, h)| (n.to_string(), *q, *h)).collect::<Vec<_>>();
-    let build = FarmBuild {
-        url: "https://zenithwakfu.com/builder/c8f01".into(),
-        name: "Hupper mêlée".into(),
-        site: "Zenith".into(),
-        level: Some(200),
-        hidden: false,
-    };
+    let url = "https://zenithwakfu.com/builder/c8f01";
+    let dague = spec("Dague Ario (Légendaire)", "Dague Ario", 4, &[("Bois", 2, 0), ("Chair de Mort-brûlé", 3, 0)]);
     list.add("Chair de Mort-brûlé", 5).unwrap();
-    list.add_goal("Dague Ario (Légendaire)", "Dague Ario", 4, 1, &needs(&[("Bois", 2, 0), ("Chair de Mort-brûlé", 3, 0)])).unwrap();
-    list.add("Dofus Pourpre", 1).unwrap();
-    list.link_to_build(build.clone(), &["Dague Ario (Légendaire)".into()], &["Dofus Pourpre".into()]).unwrap();
+    let items = |list: &FarmList| list.items().iter().map(|i| (i.name.clone(), i.target)).collect::<Vec<_>>();
+    let pairs = |list: &[(&str, u64)]| list.iter().map(|(n, q)| (n.to_string(), *q)).collect::<Vec<_>>();
 
-    assert_eq!(list.builds(), [build.clone()]);
-    // "Masquer", kept on disk.
-    list.set_hidden("build", &build.url, true).unwrap();
-    list.set_hidden("item", "Dofus Pourpre", true).unwrap();
-    assert!(list.set_hidden("goal", "Inconnu", true).is_err());
-    assert!(FarmList::open(path.clone()).builds()[0].hidden);
-    assert!(FarmList::open(path.clone()).items().iter().any(|i| i.name == "Dofus Pourpre" && i.hidden));
-    list.set_hidden("build", &build.url, false).unwrap();
-    assert_eq!(list.goals()[0].build.as_deref(), Some(build.url.as_str()));
-    let reopened = FarmList::open(path);
-    assert_eq!(reopened.builds(), list.builds());
-    assert_eq!(reopened.goals(), list.goals());
+    list.import_build(build(url), std::slice::from_ref(&dague), &pairs(&[("Dofus Pourpre", 1)])).unwrap();
+    let first = items(&list);
+    assert_eq!(first, pairs(&[("Chair de Mort-brûlé", 8), ("Bois", 2), ("Dofus Pourpre", 1)]));
 
-    // "Plus besoin" on the build: its goal (and what it added), its Dofus go;
-    // the Chair keeps its own 5.
-    list.remove_build(&build.url).unwrap();
-    let left: Vec<(&str, u64)> = list.items().iter().map(|i| (i.name.as_str(), i.target)).collect();
-    assert_eq!(left, [("Chair de Mort-brûlé", 5)]);
-    assert!(list.builds().is_empty() && list.goals().is_empty());
+    // What the user set meanwhile: counts, "masquer".
+    list.update("Bois", None, Some(1)).unwrap();
+    list.picked_up(&picked(&[("Dofus Pourpre", 1)]));
+    let goal = list.goals()[0].id;
+    list.set_hidden("goal", &goal.to_string(), true).unwrap();
+    list.set_hidden("build", url, true).unwrap();
 
-    // A build whose last goal goes leaves too.
-    list.add_goal("Dague Ario (Légendaire)", "Dague Ario", 4, 1, &needs(&[("Bois", 2, 0)])).unwrap();
-    list.link_to_build(build, &["Dague Ario (Légendaire)".into()], &[]).unwrap();
-    list.remove_goal("Dague Ario (Légendaire)").unwrap();
-    assert!(list.builds().is_empty());
+    // The same build again (twice): nothing adds up, nothing set is lost.
+    list.import_build(build(url), std::slice::from_ref(&dague), &pairs(&[("Dofus Pourpre", 1)])).unwrap();
+    list.import_build(build(url), std::slice::from_ref(&dague), &pairs(&[("Dofus Pourpre", 1)])).unwrap();
+    assert_eq!(items(&list), first);
+    assert_eq!(list.goals().len(), 1);
+    assert!(list.goals()[0].hidden && list.builds()[0].hidden);
+    let have = |list: &FarmList, name: &str| list.items().iter().find(|i| i.name == name).unwrap().have;
+    assert_eq!((have(&list, "Bois"), have(&list, "Dofus Pourpre")), (1, 1));
+
+    // Synced after the build changed: the Dague went, a Dofus came in its place.
+    list.import_build(build(url), &[], &pairs(&[("Dofus Pourpre", 1), ("Dofus Vulbis", 1)])).unwrap();
+    assert_eq!(items(&list), pairs(&[("Chair de Mort-brûlé", 5), ("Dofus Pourpre", 1), ("Dofus Vulbis", 1)]));
+    assert!(list.goals().is_empty());
+    assert_eq!(FarmList::open(path).items(), list.items());
+}
+
+#[test]
+fn the_same_item_in_two_builds_is_two_goals() {
+    let mut list = FarmList::open(temp_path());
+    let dague = spec("Dague Ario (Légendaire)", "Dague Ario", 4, &[("Bois", 2, 0)]);
+    let (a, b) = ("https://wakfuli.com/builder/a", "https://zenithwakfu.com/builder/b");
+    list.import_build(build(a), std::slice::from_ref(&dague), &[]).unwrap();
+    list.import_build(build(b), std::slice::from_ref(&dague), &[]).unwrap();
+    let goals: Vec<(&str, Option<&str>)> = list.goals().iter().map(|g| (g.label.as_str(), g.build.as_deref())).collect();
+    assert_eq!(goals, [("Dague Ario (Légendaire)", Some(a)), ("Dague Ario (Légendaire)", Some(b))]);
+    assert_eq!(list.items()[0].target, 4);
+    // Dropping one build leaves the other's.
+    list.remove_build(a).unwrap();
+    assert_eq!((list.goals().len(), list.items()[0].target), (1, 2));
+}
+
+#[test]
+fn build_links_are_kept_canonical() {
+    let path = temp_path();
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    // As an earlier version saved it: the link as pasted, sources by label.
+    let raw = "https://wakfuli.com/builder/564C5FD1-a470-46d5-94fe-ce9b2ac7d543/enchants";
+    std::fs::write(&path, serde_json::json!({
+        "builds": [{ "url": raw, "name": "Élémentaire", "site": "Wakfuli", "level": 185 }],
+        "goals": [{ "label": "Couvre-Chef Or (Légendaire)", "name": "Couvre-Chef Or", "rarity": 4, "quantity": 1,
+                    "resources": [["Poudre", 10]], "build": raw }],
+        "items": [{ "name": "Poudre", "target": 10, "have": 3, "sources": ["Couvre-Chef Or (Légendaire)"] }],
+    }).to_string()).unwrap();
+    let list = FarmList::open(path);
+    let canonical = "https://wakfuli.com/builder/564c5fd1-a470-46d5-94fe-ce9b2ac7d543";
+    assert_eq!(list.builds()[0].url, canonical);
+    assert_eq!(list.goals()[0].build.as_deref(), Some(canonical));
+    assert_eq!(list.items()[0].goals, [list.goals()[0].id]);
+    assert_eq!(taktik_lib::build_import::canonical_link(" https://WAKFULI.com/builder/564c5fd1-a470-46d5-94fe-ce9b2ac7d543/ "), Some(canonical.into()));
 }
 
 #[test]
 fn drag_and_drop_moves_in_and_out_of_a_build() {
-    use taktik_lib::farm_list::FarmBuild;
     let mut list = FarmList::open(temp_path());
-    let needs = |list: &[(&str, u64, u64)]| list.iter().map(|(n, q, h)| (n.to_string(), *q, *h)).collect::<Vec<_>>();
     let url = "https://wakfuli.com/builder/x".to_string();
-    let build = FarmBuild { url: url.clone(), name: "B".into(), site: "Wakfuli".into(), level: None, hidden: false };
-    list.add("A", 1).unwrap();
     list.add("B", 1).unwrap();
     list.add("C", 1).unwrap();
-    list.add_goal("G1", "G1", 4, 1, &needs(&[("Bois", 1, 0)])).unwrap();
-    list.add_goal("G2", "G2", 4, 1, &needs(&[("Bois", 1, 0)])).unwrap();
-    list.link_to_build(build, &["G1".into()], &["A".into()]).unwrap();
+    let g1 = list.add_goal(&spec("G1", "G1", 4, &[("Bois", 1, 0)])).unwrap();
+    let g2 = list.add_goal(&spec("G2", "G2", 4, &[("Bois", 1, 0)])).unwrap();
+    list.import_build(build(&url), &[], &[("A".to_string(), 1)]).unwrap();
+    list.move_entry("goal", &g1.to_string(), Some(&url), None).unwrap();
     let names = |list: &FarmList| list.items().iter().map(|i| (i.name.clone(), i.build.is_some())).collect::<Vec<_>>();
 
     // C before A, into the build.
     list.move_entry("item", "C", Some(&url), Some("A")).unwrap();
-    assert_eq!(names(&list)[..3], [("C".to_string(), true), ("A".to_string(), true), ("B".to_string(), false)]);
+    let order = names(&list);
+    let at = |name: &str| order.iter().position(|(n, _)| n == name).unwrap();
+    assert!(at("C") + 1 == at("A") && order[at("C")].1);
     // A out of the build, at the end.
     list.move_entry("item", "A", None, None).unwrap();
     assert_eq!(names(&list).last().unwrap(), &("A".to_string(), false));
     // G2 into the build, before G1; G1 out: the build stays (empty of goals).
-    list.move_entry("goal", "G2", Some(&url), Some("G1")).unwrap();
-    list.move_entry("goal", "G1", None, None).unwrap();
+    list.move_entry("goal", &g2.to_string(), Some(&url), Some(&g1.to_string())).unwrap();
+    list.move_entry("goal", &g1.to_string(), None, None).unwrap();
     let goals: Vec<(&str, bool)> = list.goals().iter().map(|g| (g.label.as_str(), g.build.is_some())).collect();
     assert_eq!(goals, [("G2", true), ("G1", false)]);
     assert_eq!(list.builds().len(), 1);
     assert!(list.move_entry("item", "C", Some("https://inconnu"), None).is_err());
     assert!(list.move_entry("item", "Z", None, None).is_err());
+    assert!(list.move_entry("goal", "pas un id", None, None).is_err());
 }
 
 #[test]

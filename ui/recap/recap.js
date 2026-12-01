@@ -713,6 +713,7 @@ function renderFarm(main) {
     h('div', { class: 'rc-head-text' },
       h('h1', { text: 'Liste de farm' }),
       state.farmError ? h('p', { class: 'error', role: 'alert', text: state.farmError }) : null,
+      state.farm.writeError ? h('p', { class: 'error', role: 'alert', text: state.farm.writeError }) : null,
       h('span', { class: 'rc-head-meta', text: items.length
         ? `${items.length} objet${items.length > 1 ? 's' : ''} · ${done} terminé${done > 1 ? 's' : ''} · compté à chaque objet ramassé, en combat ou en récolte`
         : 'Ajoute les objets que tu veux farmer : chaque objet ramassé fait avancer la liste.' })),
@@ -780,7 +781,7 @@ function renderFarm(main) {
   const builds = state.farm.builds || [];
   for (const build of builds) main.append(renderBuild(build));
   const goals = (state.farm.goals || []).filter((goal) => !goal.build);
-  const alone = items.filter((item) => !item.sources?.length && !item.build);
+  const alone = items.filter((item) => !item.goalIds?.length && !item.build);
   if (goals.length || alone.length || builds.length) {
     main.append(h('section', { class: 'rc-drop-zone rc-outside', 'data-drop-build': '' },
       goals.length || builds.length ? h('span', { class: 'cap', text: builds.length ? 'Hors build · à crafter' : 'À crafter' }) : null,
@@ -788,7 +789,7 @@ function renderFarm(main) {
       alone.length || builds.length ? h('span', { class: 'cap', text: builds.length ? 'Hors build · autres objets' : 'Autres objets' }) : null,
       farmRows(alone, { drag: true })));
   }
-  const resources = items.filter((item) => item.sources?.length);
+  const resources = items.filter((item) => item.goalIds?.length);
   if (resources.length) {
     main.append(h('label', { class: 'rc-farm-toggle' },
       h('input', {
@@ -1120,9 +1121,9 @@ async function farmAction(command, args) {
   load(true);
 }
 
-async function removeGoal(label) {
+async function removeGoal(id) {
   try {
-    await invoke('farm_remove_goal', { label });
+    await invoke('farm_remove_goal', { id });
     state.farmError = null;
   } catch (err) {
     state.farmError = String(err);
@@ -1158,7 +1159,7 @@ function toggleBuild(url) {
 /** An imported build: its name, level, bracket and site, its link, and what came from it. */
 function renderBuild(build) {
   const goals = (state.farm.goals || []).filter((goal) => goal.build === build.url);
-  const alone = state.farm.items.filter((item) => item.build === build.url && !item.sources?.length);
+  const alone = state.farm.items.filter((item) => item.build === build.url && !item.goalIds?.length);
   const done = build.completion >= 1;
   const closed = closedBuilds.has(build.url);
   const count = goals.length + alone.length;
@@ -1182,6 +1183,10 @@ function renderBuild(build) {
       h('div', { class: 'rc-farm-switch' },
         eyeButton('build', build.url, build.hidden, `le build ${build.name}`),
         h('button', {
+          type: 'button', class: 'btn xs', title: 'Relire le build sur son site et mettre à jour ce qui vient de lui',
+          onclick: () => resyncBuild(build),
+        }, '⟳ Resynchroniser'),
+        h('button', {
           type: 'button', class: 'btn xs', title: 'Ouvrir le build dans le navigateur',
           onclick: () => invoke('open_build_link', { url: build.url }).catch((err) => { state.farmError = String(err); render(true); }),
         }, 'Ouvrir le build ↗'),
@@ -1201,11 +1206,11 @@ function renderGoals(goals) {
   return h('ul', { class: 'rc-goal-list', 'data-list': 'goal' }, goals.map((goal) => {
       const { color, label } = rarityOf(goal.rarity);
       const done = goal.completion >= 1;
-      const open = state.openGoals.has(goal.label);
+      const open = state.openGoals.has(goal.id);
       const ready = goal.resources.filter((r) => r.have >= r.need).length;
       return h('li', {
         class: `rc-goal${done ? ' done' : ''}${open ? ' open' : ''}${goal.hidden ? ' is-hidden' : ''}`,
-        style: { '--rarity': color }, 'data-drag-kind': 'goal', 'data-key': goal.label,
+        style: { '--rarity': color }, 'data-drag-kind': 'goal', 'data-key': String(goal.id),
       },
         h('div', { class: 'rc-goal-head' },
           h('span', { class: 'rc-grip', 'aria-hidden': 'true', title: 'Glisser pour déplacer' }),
@@ -1213,8 +1218,8 @@ function renderGoals(goals) {
             type: 'button', class: 'rc-goal-fold', 'aria-expanded': String(open),
             'aria-label': `${open ? 'Replier' : 'Déplier'} les ressources de ${goal.label}`, title: `${goal.label} · ${label}`,
             onclick: () => {
-              if (open) state.openGoals.delete(goal.label);
-              else state.openGoals.add(goal.label);
+              if (open) state.openGoals.delete(goal.id);
+              else state.openGoals.add(goal.id);
               render(true);
             },
           },
@@ -1227,14 +1232,14 @@ function renderGoals(goals) {
             h('div', { class: 'rc-farm-track big' }, h('span', { style: { width: `${goal.completion * 100}%` } })),
             h('span', { class: 'rc-farm-for', text: `${ready}/${goal.resources.length} ressource${goal.resources.length > 1 ? 's' : ''} réunie${ready > 1 ? 's' : ''}` }))),
           h('div', { class: 'rc-farm-switch' },
-            eyeButton('goal', goal.label, goal.hidden, goal.label),
+            eyeButton('goal', String(goal.id), goal.hidden, goal.label),
             h('button', {
               type: 'button', class: 'btn xs', title: 'Farmer l\'objet lui-même (un drop…) au lieu de ses ressources',
-              onclick: () => farmAction('farm_goal_to_item', { label: goal.label }),
+              onclick: () => farmAction('farm_goal_to_item', { id: goal.id }),
             }, '→ Farmer l\'objet'),
             h('button', {
               type: 'button', class: 'btn xs', title: 'Retire cet objet et ce qu\'il demandait de la liste',
-              onclick: () => removeGoal(goal.label),
+              onclick: () => removeGoal(goal.id),
             }, 'Plus besoin'))),
         open ? h('ul', { class: 'rc-goal-res' }, goal.resources.map((res) => {
           const r = Math.min(1, res.have / res.need);
@@ -1387,9 +1392,47 @@ document.getElementById('main').addEventListener('click', (e) => {
 
 /**
  * The link field, then the build read: its equipment to tick, each to craft
- * (its resources) or to farm as such. Kept while the page redraws.
+ * (its resources) or to farm as such. A build already in the list (same
+ * link, whatever its form) is synced: the choices made last time come back,
+ * what's new in it is flagged, what left it is listed, and validating
+ * replaces what came from it. Kept while the page redraws.
  */
 const buildImport = { link: '', loading: false, error: null, build: null };
+
+/** What a build of the list held last time: its goals and its items farmed as such. */
+function previousOf(url) {
+  return {
+    goals: (state.farm.goals || []).filter((goal) => goal.build === url),
+    items: state.farm.items.filter((item) => item.build === url && !item.goalIds?.length),
+  };
+}
+
+/** Ticks and modes: as last time for a known build, everything otherwise. */
+function prefill(build) {
+  const known = (state.farm.builds || []).find((b) => b.url === build.url);
+  build.known = !!known;
+  build.removed = [];
+  for (const item of build.items) {
+    item.checked = item.known;
+    item.mode = item.craftable ? 'craft' : 'item';
+    item.isNew = false;
+  }
+  if (!known) return;
+  const before = previousOf(build.url);
+  for (const item of build.items.filter((i) => i.known)) {
+    const crafted = before.goals.some((g) => g.name === item.name && g.rarity === item.rarity);
+    const farmed = before.items.some((f) => f.name === item.name);
+    if (crafted && item.craftable) item.mode = 'craft';
+    else if (farmed) item.mode = 'item';
+    else if (known.skipped?.includes(item.id)) item.checked = false;
+    else item.isNew = true;
+  }
+  // What the list has from it that the build no longer holds.
+  build.removed = [
+    ...before.goals.filter((g) => !build.items.some((i) => i.name === g.name && i.rarity === g.rarity)).map((g) => g.label),
+    ...before.items.filter((f) => !build.items.some((i) => i.name === f.name)).map((f) => f.name),
+  ];
+}
 
 function drawImport() {
   const box = document.getElementById('farm-import');
@@ -1405,7 +1448,7 @@ function drawImport() {
     h('span', { class: 'cap', text: 'Importer un build' }),
     h('div', { class: 'rc-farm-add' },
       h('div', { class: 'rc-farm-pick' }, field),
-      h('button', { type: 'button', class: 'btn sm', disabled: buildImport.loading, onclick: importBuild }, buildImport.loading ? 'Lecture…' : 'Importer')),
+      h('button', { type: 'button', class: 'btn sm', disabled: buildImport.loading, onclick: () => importBuild() }, buildImport.loading ? 'Lecture…' : 'Importer')),
     buildImport.error ? h('p', { class: 'error', role: 'alert', text: buildImport.error }) : null);
   if (!build) {
     box.replaceChildren(h('section', { class: 'rc-import' }, head));
@@ -1414,8 +1457,9 @@ function drawImport() {
   const picked = build.items.filter((item) => item.checked && item.known);
   const rows = build.items.map((item) => {
     const { label, color } = rarityOf(item.rarity);
-    const listed = (state.farm.goals || []).some((g) => g.name === item.name && g.rarity === item.rarity)
-      || state.farm.items.some((f) => f.name === item.name && !f.sources?.length);
+    // In the list from elsewhere (a known build's own items are its).
+    const listed = !build.known && ((state.farm.goals || []).some((g) => g.name === item.name && g.rarity === item.rarity)
+      || state.farm.items.some((f) => f.name === item.name && !f.goalIds?.length));
     const modes = item.craftable
       ? h('div', { class: 'segmented rc-import-mode', role: 'radiogroup', 'aria-label': `Pour ${item.name}` },
         [['craft', 'Crafter'], ['item', 'Farmer l\'objet']].map(([mode, text]) => h('button', {
@@ -1431,36 +1475,45 @@ function drawImport() {
       }),
       itemIcon(item, 32),
       h('div', { class: 'rc-import-text' },
-        h('span', { class: 'rc-import-name', text: item.known ? `${item.count > 1 ? `${item.count} × ` : ''}${item.name}` : `Objet ${item.id}` }),
+        h('span', { class: 'rc-import-name' },
+          h('span', { class: 'rc-import-label', text: item.known ? `${item.count > 1 ? `${item.count} × ` : ''}${item.name}` : `Objet ${item.id}` }),
+          // Outside the label: a long name doesn't cut it off.
+          item.isNew ? h('span', { class: 'rc-new-tag', text: 'nouveau' }) : null),
         h('span', { class: 'rc-import-meta', text: item.known
           ? `${label} · niveau ${item.level}${listed ? ' · déjà dans ta liste' : ''}`
           : 'Inconnu du pack d\'icônes : il sera reconnu à sa prochaine mise à jour.' })),
       item.known ? modes : null);
   });
-  box.replaceChildren(h('section', { class: 'rc-import' }, head,
+  const count = `${picked.length} objet${picked.length > 1 ? 's' : ''}`;
+  box.replaceChildren(h('section', { class: `rc-import${build.known ? ' resync' : ''}` }, head,
     h('div', { class: 'rc-import-build' },
+      build.known ? h('span', { class: 'rc-resync-tag', text: 'Resynchronisation' }) : null,
       h('strong', { text: build.name || 'Build sans nom' }),
       h('span', { class: 'rc-import-meta', text: ` · ${[buildMeta(build), `${build.items.length} équipement${build.items.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}` }),
       h('div', { class: 'rc-import-tools' },
         h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = true; }); drawImport(); } }, 'tout cocher'),
         h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = false; }); drawImport(); } }, 'tout décocher'))),
+    build.known ? h('p', { class: 'rc-import-note', text: 'Ce build est déjà dans ta liste : tes choix de la dernière fois sont repris. Valider remplace ce qui vient de lui par cette sélection ; tes compteurs et ce que tu as masqué sont gardés.' }) : null,
+    build.removed?.length ? h('p', { class: 'rc-import-note removed', text: `Ne font plus partie du build, retirés à la validation : ${build.removed.join(', ')}.` }) : null,
     h('ul', { class: 'rc-import-list' }, rows),
     h('div', { class: 'rc-recipe-actions' },
       h('button', { type: 'button', class: 'btn sm primary', disabled: !picked.length, onclick: addImported },
-        picked.length ? `Ajouter ${picked.length} objet${picked.length > 1 ? 's' : ''} à la liste` : 'Coche les objets à farmer'),
+        !picked.length ? 'Coche les objets à farmer'
+          : build.known ? `Mettre à jour le build (${count})` : `Ajouter ${count} à la liste`),
       h('button', { type: 'button', class: 'rc-link', onclick: () => { buildImport.build = null; buildImport.error = null; drawImport(); } }, 'fermer'))));
 }
 
-async function importBuild() {
-  const link = (document.getElementById('farm-import-link')?.value || buildImport.link).trim();
-  if (!link || buildImport.loading) return;
-  Object.assign(buildImport, { link, loading: true, error: null });
+async function importBuild(link = null) {
+  const url = (link || document.getElementById('farm-import-link')?.value || buildImport.link).trim();
+  if (!url || buildImport.loading) return;
+  Object.assign(buildImport, { link: url, loading: true, error: null, build: null });
   drawImport();
   try {
-    const build = await invoke('import_build', { url: link });
-    // Everything ticked; to craft what has a recipe, the rest as such.
-    build.items.forEach((item) => { item.checked = item.known; item.mode = item.craftable ? 'craft' : 'item'; });
+    const build = await invoke('import_build', { url });
+    prefill(build);
     buildImport.build = build;
+    // The canonical link, as the list knows it.
+    buildImport.link = build.url;
   } catch (err) {
     buildImport.error = String(err);
   }
@@ -1468,13 +1521,21 @@ async function importBuild() {
   drawImport();
 }
 
+/** "Resynchroniser" on a build of the list: read again, its import opened. */
+function resyncBuild(build) {
+  document.getElementById('farm-import')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  importBuild(build.url);
+}
+
 async function addImported() {
   const { build } = buildImport;
   if (!build) return;
   const items = build.items.filter((item) => item.checked && item.known)
     .map((item) => ({ id: item.id, mode: item.mode, quantity: item.count }));
+  // Left unticked: unticked again at the next sync.
+  const skipped = build.items.filter((item) => item.known && !item.checked).map((item) => item.id);
   try {
-    await invoke('farm_import', { items, build: { url: build.url, name: build.name, site: build.site, level: build.level } });
+    await invoke('farm_import', { items, build: { url: build.url, name: build.name, site: build.site, level: build.level, skipped } });
     Object.assign(buildImport, { link: '', build: null, error: null });
     state.farmError = null;
   } catch (err) {
