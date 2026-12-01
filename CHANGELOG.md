@@ -1,3 +1,61 @@
+## v2.4.0
+
+### Nouveau : le butin et la liste de farm
+
+Taktik ne s'arrête plus aux dégâts : il relève maintenant ce que tu ramasses et t'aide à farmer ce qu'il te faut. Le récap des combats affiche le butin de chaque combat, et une **liste de farm** suit ta progression objet par objet. Elle reconnaît les recettes, sait importer un build depuis un lien et se suit dans une petite fenêtre au-dessus du jeu.
+
+### Prise en main en 5 étapes
+
+- **1. Ouvre la liste de farm** : bouton **Liste de farm** dans la fenêtre principale, sous **Récap des combats**. Elle est aussi tout en haut de la colonne de gauche du récap, avec son pourcentage de complétion.
+- **2. Ajoute un objet** : tape son nom dans **Chercher un objet** (les accents sont facultatifs : « chair mort brule » trouve la Chair de Mort-brûlé), choisis-le dans la liste proposée, indique la quantité puis **Ajouter**. Plus rapide : dans le butin d'un combat, clique sur un objet pour l'ajouter.
+- **3. Pour un équipement à crafter**, le panneau **Ce qu'il faut pour le crafter** s'ouvre : choisis la **rareté visée**, garde **Décomposer jusqu'aux ressources** coché pour ne farmer que ce qui se drope ou se récolte, et indique dans **déjà** ce que tu as dans ton sac. **Ajouter** le place dans **À crafter**, avec toutes ses ressources dans la liste.
+- **4. Ou importe tout un build** : colle le lien d'un build **Wakfuli** ou **Zenith** dans **Importer un build**, coche les équipements qui t'intéressent, choisis **Crafter** ou **Farmer l'objet** pour chacun, puis ajoute-les. Ils se rangent dans une carte à part, au nom du build.
+- **5. Va farmer** : chaque objet que tu reçois fait avancer la liste tout seul. **Ouvrir le suivi** affiche une petite fenêtre toujours au premier plan, avec un anneau de progression par objet et son nom au survol.
+
+### Le butin dans le récap des combats
+
+- Chaque combat gagné affiche une carte **Butin** : les objets ramassés en fin de combat avec leur icône et leur quantité, et les **kamas** gagnés.
+- Le butin est celui de **tes comptes** (le jeu écrit « Vous avez ramassé », sans dire quel héros l'a reçu) : il est donc affiché pour le combat, pas pour chaque perso.
+- Les objets de ta liste de farm y sont repérés par un badge **Farm**. Clique sur un autre objet pour l'ajouter à ta liste.
+
+### Ce qui fait avancer la liste
+
+- **Compté tout seul** : tout ce que le jeu annonce comme reçu. C'est le cas des combats, des récoltes, des coffres de donjon ouverts, des **achats à l'hôtel de vente**, des objets **fabriqués** et de ce qu'un **autre joueur te donne dans un échange**.
+- **Pas compté** : le jeu n'écrit rien quand tu déposes ou retires un objet d'un **coffre de havre-sac**. Un échange entre deux de tes propres persos n'est pas compté non plus, puisque ces objets l'ont déjà été quand ils ont été ramassés.
+- Le compteur **possédé** reste modifiable à la main pour coller à ton inventaire (objets déjà en ta possession, vendus, utilisés…).
+- Les ingrédients consommés par un craft ne sont **pas** retirés : fabriquer une étape de ta recette ne fait pas reculer ta progression.
+
+### Les objets à crafter
+
+- Les recettes et la rareté des objets viennent des données publiques officielles d'Ankama.
+- Chaque objet de **À crafter** se **déplie** (▸) pour montrer ses ressources, avec ce que tu as et ce qu'il faut.
+- Toutes les raretés d'un objet sont proposées. Une version **sans recette** (un drop) a une bordure en pointillés. Quand une recette demande la version inférieure de l'objet (une Légendaire qui demande sa Mythique), sa rareté est précisée.
+- Dans le panneau de recette, clique sur une **étape de craft** déjà faite pour indiquer que tu n'en as plus besoin : ce qu'il fallait pour la fabriquer est retiré.
+- **→ Farmer l'objet** remplace un objet à crafter par l'objet lui-même (pour le droper), et **→ Crafter** fait l'inverse, en un clic.
+- **Plus besoin** retire l'objet et tout ce qu'il demandait. Une ressource qui sert aussi à autre chose garde la part qu'il lui faut.
+
+### Les builds importés
+
+- Chaque build importé a sa carte : nom, niveau, **tranche** (186-200, 216-230…), site d'origine et avancement global.
+- **Ouvrir le build ↗** l'affiche dans ton navigateur.
+- **⟳ Resynchroniser** relit le build sur son site après une modification. Tes choix de la dernière fois sont repris, les nouveaux équipements sont signalés « nouveau », ceux qui ont quitté le build sont listés. Valider remplace ce qui venait du build, sans jamais rien compter en double. Tes compteurs et ce que tu as masqué sont gardés.
+- **Plus besoin** sur la carte retire tout ce qui vient du build.
+- Le même équipement dans deux builds compte pour chacun d'eux.
+- Stratfu ne permet pas à d'autres applications de lire ses builds : ses liens ne peuvent pas être importés.
+
+### Organiser la liste
+
+- Clique sur l'en-tête d'un build pour le **replier** ou le déplier. L'état est retenu d'une ouverture à l'autre.
+- **Glisser-déposer** : attrape un objet par sa poignée (⋮⋮) pour changer sa place, le faire entrer dans un build ou l'en sortir.
+- L'**œil** masque un objet, un objet à crafter ou tout un build dans la fenêtre de suivi, sans le retirer de la liste.
+- **Liste globale des ressources** affiche, quand tu le veux, toutes les ressources cumulées de tes crafts.
+- La liste est enregistrée dans `farm_list.json`, à côté de tes réglages. Si l'enregistrement échoue, un message te prévient.
+
+### Divers
+
+- Les icônes des objets sont téléchargées au besoin, la première fois qu'un objet s'affiche, puis gardées sur ton ordinateur.
+- Une mention en bas des réglages rappelle que Taktik est une application non officielle, non affiliée à Ankama.
+
 ## v2.3.4
 
 ### Nouvelle classe : Bellaphone
