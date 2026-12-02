@@ -1,3 +1,10 @@
+## v2.4.2
+
+### Couper l'overlay OBS d'un clic
+
+- **Overlay OBS** : nouvel interrupteur dans **Affichage**. Éteint, la source OBS n'affiche plus rien (ni sorts, ni compteur de dégâts), sans avoir à la retirer de ta scène. Rallume-le et tout revient au sort suivant.
+- L'**affichage tête haute** n'est pas concerné : il continue de fonctionner, que l'overlay OBS soit allumé ou non.
+
 ## v2.4.1
 
 ### Le pack d'objets arrive tout seul, sans redémarrer

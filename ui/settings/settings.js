@@ -503,6 +503,7 @@ function renderLayout() {
   $('max-inc').disabled = layout.maxVisibleCasts >= state.maxVisibleRange.max;
   setSwitch($('preview-enabled'), layout.previewEnabled);
   setSwitch($('damage-counter-enabled'), layout.damageCounterEnabled !== false);
+  setSwitch($('obs-enabled'), layout.obsEnabled !== false);
   setSegmented($('damage-counter-mode'), layout.damageCounterMode || 'turn');
   $('damage-counter-mode').hidden = layout.damageCounterEnabled === false;
   renderPreview();
@@ -651,6 +652,12 @@ $('preview-enabled').addEventListener('click', () => {
 $('damage-counter-enabled').addEventListener('click', () => {
   state.layout.damageCounterEnabled = state.layout.damageCounterEnabled === false;
   api.setComboLayout({ damageCounterEnabled: state.layout.damageCounterEnabled });
+  renderLayout();
+});
+
+$('obs-enabled').addEventListener('click', () => {
+  state.layout.obsEnabled = state.layout.obsEnabled === false;
+  api.setComboLayout({ obsEnabled: state.layout.obsEnabled });
   renderLayout();
 });
 

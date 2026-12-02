@@ -504,6 +504,9 @@ function applyConfig(config) {
   if (config.damageCounterMode) setCounterMode(config.damageCounterMode);
   if (config.classIcons && typeof config.classIcons === 'object') classIcons = config.classIcons;
   if (Array.isArray(config.previewPool)) previewPool = config.previewPool;
+  // "Overlay OBS" switched off in the settings: OBS shows nothing (not even
+  // the preview); the in-game window isn't concerned.
+  if (!isHud) document.documentElement.style.visibility = config.obsEnabled === false ? 'hidden' : '';
   applyCounterLayout();
   rerenderIfLayoutChanged();
 }

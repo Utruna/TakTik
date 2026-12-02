@@ -116,6 +116,7 @@ pub fn default_combo_layout() -> Value {
         "damageCounterEnabled": true,
         "damageCounterMode": "turn",
         "classIconSide": "left",
+        "obsEnabled": true,
     })
 }
 
@@ -161,7 +162,7 @@ impl SettingsStore {
                         changed = true;
                     }
                 }
-                for key in ["previewEnabled", "damageCounterEnabled"] {
+                for key in ["previewEnabled", "damageCounterEnabled", "obsEnabled"] {
                     if layout.get(key).is_none_or(Value::is_null) {
                         layout.insert(key.into(), defaults[key].clone());
                         changed = true;
@@ -288,7 +289,7 @@ impl SettingsStore {
             let fallback = old_int("maxVisibleCasts", DEFAULT_MAX_VISIBLE_CASTS);
             merged.insert("maxVisibleCasts".into(), json!(clamp_max_visible_casts(v, fallback)));
         }
-        for key in ["previewEnabled", "damageCounterEnabled"] {
+        for key in ["previewEnabled", "damageCounterEnabled", "obsEnabled"] {
             if let Some(v) = change.get(key) {
                 merged.insert(key.into(), json!(truthy(Some(v))));
             }

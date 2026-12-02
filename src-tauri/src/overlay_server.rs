@@ -81,6 +81,9 @@ struct HubState {
     last_config: Option<String>,
     cast_buffer: VecDeque<String>,
     last_turn_damage: Option<String>,
+    /// "Overlay OBS" switched off: OBS gets no cast nor damage (the in-game
+    /// window still does), even a page loaded before that switch existed.
+    obs_off: bool,
 }
 
 struct Client {
@@ -114,7 +117,7 @@ impl OverlayHub {
     pub fn broadcast_cast(&self, event: &impl Serialize) {
         let data = serde_json::to_string(event).unwrap_or_default();
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        state.send(frame("cast", &data));
+        state.send_live(frame("cast", &data));
         state.cast_buffer.push_back(data);
         if state.cast_buffer.len() > CAST_BUFFER_SIZE {
             state.cast_buffer.pop_front();
@@ -125,8 +128,13 @@ impl OverlayHub {
     pub fn broadcast_turn_damage(&self, event: &impl Serialize) {
         let data = serde_json::to_string(event).unwrap_or_default();
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        state.send(frame("turn-damage", &data));
+        state.send_live(frame("turn-damage", &data));
         state.last_turn_damage = Some(data);
+    }
+
+    /// The "Overlay OBS" switch.
+    pub fn set_obs_enabled(&self, enabled: bool) {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner).obs_off = !enabled;
     }
 
     /// Registers a new client and returns, atomically with that, what it must
@@ -138,11 +146,13 @@ impl OverlayHub {
         if let Some(config) = &state.last_config {
             replay.push_str(&frame("config", config));
         }
-        for cast in &state.cast_buffer {
-            replay.push_str(&frame("cast", cast));
-        }
-        if let Some(damage) = &state.last_turn_damage {
-            replay.push_str(&frame("turn-damage", damage));
+        if ingame || !state.obs_off {
+            for cast in &state.cast_buffer {
+                replay.push_str(&frame("cast", cast));
+            }
+            if let Some(damage) = &state.last_turn_damage {
+                replay.push_str(&frame("turn-damage", damage));
+            }
         }
         state.clients.push(Client { tx, ingame });
         (replay, rx)
@@ -153,6 +163,12 @@ impl HubState {
     fn send(&mut self, payload: Arc<str>) {
         // A full queue means a stuck client: it's dropped rather than waited for.
         self.clients.retain(|c| c.tx.try_send(payload.clone()).is_ok());
+    }
+
+    /// A cast or a damage total: not to OBS while it's switched off.
+    fn send_live(&mut self, payload: Arc<str>) {
+        let obs_off = self.obs_off;
+        self.clients.retain(|c| (obs_off && !c.ingame) || c.tx.try_send(payload.clone()).is_ok());
     }
 }
 
@@ -458,6 +474,27 @@ async fn stream_events(mut stream: TcpStream, hub: Arc<OverlayHub>, ingame: bool
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn obs_switched_off_gets_no_cast_but_the_ingame_window_does() {
+        let hub = OverlayHub::default();
+        hub.broadcast_cast(&"before");
+        hub.set_obs_enabled(false);
+        let (obs_replay, mut obs) = hub.subscribe(false);
+        let (hud_replay, mut hud) = hub.subscribe(true);
+        assert!(!obs_replay.contains("before"));
+        assert!(hud_replay.contains("before"));
+
+        hub.broadcast_cast(&"during");
+        hub.broadcast_config(&"layout");
+        assert!(obs.try_recv().unwrap().contains("layout"));
+        assert!(hud.try_recv().unwrap().contains("during"));
+        assert_eq!(hub.client_count(), 1, "OBS stays connected");
+
+        hub.set_obs_enabled(true);
+        hub.broadcast_cast(&"after");
+        assert!(obs.try_recv().unwrap().contains("after"));
+    }
 
     #[test]
     fn maps_request_paths_to_ui_files() {

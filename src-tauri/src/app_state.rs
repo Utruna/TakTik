@@ -88,6 +88,7 @@ impl AppState {
 
     /// The display config the overlay needs: the layout plus the icons.
     pub fn overlay_config(&self, layout: &Value) -> Value {
+        self.hub.set_obs_enabled(layout.get("obsEnabled") != Some(&Value::Bool(false)));
         let mut config = layout.as_object().cloned().unwrap_or_default();
         config.insert("classIcons".into(), Value::Object(self.catalog().class_icons.clone()));
         config.insert("previewPool".into(), self.catalog().preview_pool.clone());
