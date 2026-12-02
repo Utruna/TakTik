@@ -748,3 +748,8 @@ legend.field-label { margin-bottom: 8px; }
 /* The recap and farm list buttons, together, never squeezed. */
 .side-actions { display: flex; flex-direction: column; gap: 8px; }
 .sidebar > * { flex-shrink: 0; }
+
+/* The icon pack's state, in "Configuration". */
+.pack-status { font-size: 13px; color: var(--muted); text-align: right; }
+.pack-status.ok { color: var(--accent); }
+.pack-status.warn { color: var(--warn); }

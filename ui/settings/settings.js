@@ -961,6 +961,38 @@ document.querySelectorAll('main.view').forEach((view) => {
   view.append(note);
 });
 
+// The icon pack (spells, items, recipes): its version, or where its download
+// stands, so a user can tell why items show unknown.
+let packTimer = null;
+async function renderPackStatus() {
+  clearTimeout(packTimer);
+  const pack = await api.getPackStatus();
+  const el = $('pack-status');
+  if (!el || !pack) return;
+  const version = pack.version ? pack.version.slice(0, 8) : null;
+  let text;
+  let tone = '';
+  if (pack.busy) {
+    text = 'téléchargement en cours…';
+  } else if (pack.error) {
+    text = version ? `version ${version} · la mise à jour a échoué, nouvel essai bientôt` : 'pas encore téléchargé : le téléchargement a échoué, nouvel essai bientôt';
+    tone = 'warn';
+  } else if (!pack.items) {
+    text = 'objets pas encore téléchargés';
+    tone = 'warn';
+  } else {
+    text = `version ${version}${pack.checked ? ' · à jour' : ''}`;
+    tone = 'ok';
+  }
+  el.textContent = text;
+  el.className = `pack-status ${tone}`;
+  el.title = pack.error || '';
+  // While it moves, the line follows.
+  if (pack.busy || pack.error || !pack.items) packTimer = setTimeout(renderPackStatus, 5000);
+}
+renderPackStatus();
+api.onPackChanged(renderPackStatus);
+
 $('open-recap').addEventListener('click', () => api.showRecap());
 $('open-farm').addEventListener('click', () => api.showFarmList());
 api.hasUnseenFights().then((unseen) => { $('recap-new').hidden = !unseen; });

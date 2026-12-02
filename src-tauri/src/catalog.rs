@@ -155,6 +155,12 @@ impl Catalog {
         self
     }
 
+    /// Whether the pack's items and recipes are in (a pack from before them,
+    /// or none yet: not).
+    pub fn knows_items(&self) -> bool {
+        !self.crafts.items.is_empty()
+    }
+
     /// An item the recipes (or the equipment list) know, by its game id.
     pub fn craft_item(&self, id: u64) -> Option<&CraftItem> {
         self.crafts.items.get(&id)

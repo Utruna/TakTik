@@ -1,3 +1,14 @@
+## v2.4.1
+
+### Le pack d'objets arrive tout seul, sans redémarrer
+
+Avec la 2.4.0, l'appli téléchargeait les objets, les recettes et leurs icônes au lancement, mais ne s'en servait qu'au lancement suivant. Il fallait parfois redémarrer deux ou trois fois avant de voir les icônes du butin ou de pouvoir importer un build.
+
+- **Utilisé tout de suite** : dès que le pack est téléchargé, le récap, la liste de farm et la fenêtre de suivi se mettent à jour d'eux-mêmes. Plus besoin de relancer l'appli.
+- **Connexions lentes** : le téléchargement a maintenant le temps qu'il lui faut. En cas d'échec (connexion pas encore prête, coupure…), il est retenté tout seul quelques minutes plus tard.
+- **État du pack** : dans **OBS & diagnostic**, la carte **Configuration** indique la version du pack d'icônes et d'objets, le téléchargement en cours ou l'erreur éventuelle.
+- **Import d'un build** : tant que le pack d'objets n'est pas arrivé, l'import l'indique clairement au lieu de déclarer chaque équipement inconnu.
+
 ## v2.4.0
 
 ### Nouveau : le butin et la liste de farm

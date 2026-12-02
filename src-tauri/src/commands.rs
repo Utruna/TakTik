@@ -34,8 +34,8 @@ pub fn get_state(state: State<AppState>) -> Value {
         "maxVisibleCastsRange": {
             "min": MIN_MAX_VISIBLE_CASTS, "max": MAX_MAX_VISIBLE_CASTS, "default": DEFAULT_MAX_VISIBLE_CASTS,
         },
-        "classIcons": state.catalog.class_icons,
-        "previewPool": state.catalog.preview_pool,
+        "classIcons": state.catalog().class_icons,
+        "previewPool": state.catalog().preview_pool,
         // First launch only: an existing roster means the app was already set
         // up before the assistant existed.
         "showOnboarding": !settings.onboarding_done() && settings.heroes().is_empty(),
@@ -229,7 +229,8 @@ pub fn send_test_cast(app: AppHandle, state: State<AppState>, character_name: St
 
     // Prefer a real spell from the hero's own class; fall back to any class's
     // spell if the hero has none set.
-    let names = state.catalog.spell_names(hero_class);
+    let catalog = state.catalog();
+    let names = catalog.spell_names(hero_class);
     let sample = (!names.is_empty()).then(|| names[now_ms().unsigned_abs() as usize % names.len()]);
     let spell_name = sample.unwrap_or("Sort de test");
     let timestamp = now_ms();
@@ -249,11 +250,11 @@ pub fn send_test_cast(app: AppHandle, state: State<AppState>, character_name: St
         "characterName": hero.get("characterName"),
         "heroName": hero.get("name"),
         "class": hero_class,
-        "classIcon": state.catalog.class_icon(hero_class),
+        "classIcon": catalog.class_icon(hero_class),
         "spellName": spell_name,
         "color": hero.get("color"),
         "timestamp": timestamp,
-        "icon": sample.and_then(|s| state.catalog.spell_icon(hero_class, s)),
+        "icon": sample.and_then(|s| catalog.spell_icon(hero_class, s)),
     }));
 }
 
@@ -311,9 +312,9 @@ pub async fn show_whats_new(app: AppHandle) {
 #[tauri::command]
 pub fn get_recap(app: AppHandle, state: State<AppState>) -> Value {
     let core = state.core.lock_safe();
-    let mut recap = core.tracker.recorder.to_json(&core.settings, &state.catalog);
+    let mut recap = core.tracker.recorder.to_json(&core.settings, &state.catalog());
     core.saved_fights.merge_into(&mut recap);
-    recap["farm"] = core.farm_list.to_json(&state.catalog);
+    recap["farm"] = core.farm_list.to_json(&state.catalog());
     let fight_loot = recap["fights"].as_array().into_iter().flatten().filter_map(|fight| fight["loot"].as_array());
     let icon_ids: Vec<u64> = fight_loot
         .chain(recap["farm"]["items"].as_array())
@@ -331,7 +332,7 @@ pub fn get_recap(app: AppHandle, state: State<AppState>) -> Value {
 #[tauri::command]
 pub fn save_fight(state: State<AppState>, id: u64) -> Result<(), String> {
     let mut core = state.core.lock_safe();
-    let recap = core.tracker.recorder.to_json(&core.settings, &state.catalog);
+    let recap = core.tracker.recorder.to_json(&core.settings, &state.catalog());
     let fight = recap["fights"]
         .as_array()
         .and_then(|fights| fights.iter().find(|f| f["id"] == id))
@@ -349,7 +350,7 @@ pub fn delete_saved_fight(state: State<AppState>, saved_id: u64) -> bool {
 #[tauri::command]
 pub fn search_items(state: State<AppState>, query: String) -> Vec<Value> {
     state
-        .catalog
+        .catalog()
         .search_items(&query, 12)
         .into_iter()
         .map(|(name, icon_id)| json!({ "name": name, "icon": icon_pack::item_icon_path(icon_id), "iconId": icon_id }))
@@ -390,7 +391,7 @@ pub fn farm_update(
 #[tauri::command]
 pub fn item_recipes(state: State<AppState>, name: String) -> Vec<Value> {
     state
-        .catalog
+        .catalog()
         .craft_variants(&name)
         .into_iter()
         .map(|(id, item, craftable)| json!({ "id": id, "rarity": item.rarity, "level": item.level, "craftable": craftable }))
@@ -402,7 +403,7 @@ pub fn item_recipes(state: State<AppState>, name: String) -> Vec<Value> {
 #[tauri::command]
 pub fn craft_plan(state: State<AppState>, id: u64, quantity: u64, decompose: bool, owned: Vec<u64>) -> Value {
     let owned = owned.into_iter().collect();
-    let plan = state.catalog.craft_plan(id, quantity.max(1), decompose, &owned);
+    let plan = state.catalog().craft_plan(id, quantity.max(1), decompose, &owned);
     let lines = |list: &[crate::catalog::PlanItem]| -> Vec<Value> {
         list.iter()
             .map(|line| {
@@ -468,9 +469,10 @@ pub fn farm_craft_item(app: AppHandle, state: State<AppState>, name: String) -> 
     let mut core = state.core.lock_safe();
     let item = core.farm_list.items().iter().find(|item| item.name == name);
     let (quantity, build) = item.map_or((1, None), |item| (item.target.max(1), item.build.clone()));
-    let variants = state.catalog.craft_variants(&name);
+    let catalog = state.catalog();
+    let variants = catalog.craft_variants(&name);
     let (id, _, _) = variants.iter().rev().find(|(_, _, craftable)| *craftable).ok_or("Cet objet n'a pas de recette.")?;
-    let spec = craft_goal(&state.catalog, *id, quantity)?;
+    let spec = craft_goal(&catalog, *id, quantity)?;
     let result = core.farm_list.add_goal(&spec).and_then(|goal| {
         // Still in the build it was farmed for.
         match build {
@@ -492,7 +494,7 @@ pub async fn import_build(app: AppHandle, url: String) -> Result<Value, String> 
     let canonical = source.canonical_url();
     let build = crate::build_import::fetch(source).await?;
     let state = app.state::<AppState>();
-    let catalog = &state.catalog;
+    let catalog = state.catalog();
     let mut items: Vec<Value> = Vec::new();
     for (slot, id) in &build.items {
         if let Some(seen) = items.iter_mut().find(|item| item["id"] == *id) {
@@ -519,7 +521,15 @@ pub async fn import_build(app: AppHandle, url: String) -> Result<Value, String> 
     icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || {
         let _ = handle.emit_to(RECAP_WINDOW, "recap:changed", ());
     });
-    Ok(json!({ "site": build.site, "name": build.name, "level": build.level, "url": canonical, "items": items }))
+    Ok(json!({
+        "site": build.site,
+        "name": build.name,
+        "level": build.level,
+        "url": canonical,
+        "items": items,
+        // No items known at all: the pack hasn't come yet, not these items.
+        "packReady": catalog.knows_items(),
+    }))
 }
 
 #[derive(serde::Deserialize)]
@@ -557,14 +567,15 @@ pub fn farm_import(app: AppHandle, state: State<AppState>, items: Vec<ImportChoi
     let mut goals = Vec::new();
     let mut alone: Vec<(String, u64)> = Vec::new();
     let mut errors = Vec::new();
+    let catalog = state.catalog();
     for choice in &items {
         let quantity = choice.quantity.max(1);
-        let Some(item) = state.catalog.craft_item(choice.id) else {
+        let Some(item) = catalog.craft_item(choice.id) else {
             errors.push(format!("Objet {} inconnu", choice.id));
             continue;
         };
         if choice.mode == "craft" {
-            match craft_goal(&state.catalog, choice.id, quantity) {
+            match craft_goal(&catalog, choice.id, quantity) {
                 Ok(spec) => goals.push(spec),
                 Err(error) => errors.push(format!("{} : {error}", item.name)),
             }
@@ -656,6 +667,12 @@ pub fn farm_remove_goal(app: AppHandle, state: State<AppState>, id: u64) -> Resu
     result
 }
 
+/// Where the icon pack stands, for "OBS & diagnostic".
+#[tauri::command]
+pub fn get_pack_status(state: State<AppState>) -> Value {
+    icon_pack::status_json(&icon_pack::dir(&state.data_dir))
+}
+
 /// The farm window follows the list's edits made in the recap.
 fn farm_edited(app: &AppHandle) {
     if app.get_webview_window(FARM_WINDOW).is_some() {
@@ -667,7 +684,7 @@ fn farm_edited(app: &AppHandle) {
 /// icons not downloaded yet.
 #[tauri::command]
 pub fn get_farm(app: AppHandle, state: State<AppState>) -> Value {
-    let farm = state.core.lock_safe().farm_list.to_json(&state.catalog);
+    let farm = state.core.lock_safe().farm_list.to_json(&state.catalog());
     let icon_ids: Vec<u64> = farm["items"]
         .as_array()
         .into_iter()

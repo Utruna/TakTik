@@ -1481,7 +1481,8 @@ function drawImport() {
           item.isNew ? h('span', { class: 'rc-new-tag', text: 'nouveau' }) : null),
         h('span', { class: 'rc-import-meta', text: item.known
           ? `${label} · niveau ${item.level}${listed ? ' · déjà dans ta liste' : ''}`
-          : 'Inconnu du pack d\'icônes : il sera reconnu à sa prochaine mise à jour.' })),
+          : build.packReady === false ? 'En attente du pack d\'objets.'
+            : 'Inconnu du pack d\'icônes : il sera reconnu à sa prochaine mise à jour.' })),
       item.known ? modes : null);
   });
   const count = `${picked.length} objet${picked.length > 1 ? 's' : ''}`;
@@ -1493,6 +1494,7 @@ function drawImport() {
       h('div', { class: 'rc-import-tools' },
         h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = true; }); drawImport(); } }, 'tout cocher'),
         h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = false; }); drawImport(); } }, 'tout décocher'))),
+    build.packReady === false ? h('p', { class: 'rc-import-note removed', text: 'Le pack d\'objets n\'est pas encore arrivé sur ton ordinateur : il se télécharge en arrière-plan (son état est dans OBS & diagnostic). Réimporte le build dans un instant.' }) : null,
     build.known ? h('p', { class: 'rc-import-note', text: 'Ce build est déjà dans ta liste : tes choix de la dernière fois sont repris. Valider remplace ce qui vient de lui par cette sélection ; tes compteurs et ce que tu as masqué sont gardés.' }) : null,
     build.removed?.length ? h('p', { class: 'rc-import-note removed', text: `Ne font plus partie du build, retirés à la validation : ${build.removed.join(', ')}.` }) : null,
     h('ul', { class: 'rc-import-list' }, rows),

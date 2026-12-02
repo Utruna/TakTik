@@ -1,8 +1,10 @@
 //! Spell icons fresher than the ones shipped with the app: a pack published on
 //! the repo's `icons-pack` branch (version.txt + pack.json), downloaded at
-//! startup into the data folder when its version changed, and used from the
-//! next launch on. The pack only adds to (or refreshes) data/spellIcons.json:
-//! spells it lacks keep their shipped icon.
+//! startup into the data folder when its version changed, and used as soon
+//! as it's installed (the app rebuilds its catalog then, see `spawn_update`).
+//! The pack only adds to (or refreshes) data/spellIcons.json: spells it lacks
+//! keep their shipped icon. Where it stands is kept for the diagnostic page
+//! (see `status_json`).
 //!
 //! Its icons are served as `assets/pack/spells/<id>.png`, by every window and
 //! the OBS overlay alike: `PackAssets` puts them in front of the files
@@ -21,6 +23,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
+use serde_json::json;
 use tauri::utils::assets::{AssetKey, AssetsIter, CspHash};
 use tauri::{App, Assets, Runtime};
 
@@ -37,7 +40,48 @@ const ITEMS_DIR: &str = "items";
 const VERSION_FILE: &str = "version.txt";
 /// The pack is a few MB; anything far bigger isn't it.
 const MAX_PACK_BYTES: usize = 64 * 1024 * 1024;
+/// For one item icon, or version.txt.
 const TIMEOUT: Duration = Duration::from_secs(60);
+/// pack.json is several MB: a slow connection gets the time it needs.
+const PACK_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+/// A failed check is tried again after these waits (a connection that
+/// wasn't up yet at startup, a download cut off…).
+const RETRY_AFTER: [Duration; 3] = [Duration::from_secs(30), Duration::from_secs(120), Duration::from_secs(600)];
+
+/// Where the pack stands, for the diagnostic page.
+#[derive(Debug, Default, Clone)]
+struct PackStatus {
+    /// The version installed (read at startup, then the one downloaded).
+    version: Option<String>,
+    /// Checking or downloading right now.
+    busy: bool,
+    /// The last check worked (the pack is the latest).
+    checked: bool,
+    /// The last check failed: why.
+    error: Option<String>,
+}
+
+static STATUS: LazyLock<Mutex<PackStatus>> = LazyLock::new(|| Mutex::new(PackStatus::default()));
+
+fn set_status(change: impl FnOnce(&mut PackStatus)) {
+    if let Ok(mut status) = STATUS.lock() {
+        change(&mut status);
+    }
+}
+
+/// For the diagnostic page: `{ version, busy, checked, error, items }`
+/// (`items`: whether the installed pack knows the game's items).
+pub fn status_json(pack_dir: &Path) -> Value {
+    let status = STATUS.lock().map(|s| s.clone()).unwrap_or_default();
+    json!({
+        "version": status.version,
+        "busy": status.busy,
+        "checked": status.checked,
+        "error": status.error,
+        "items": pack_dir.join(CRAFTS_FILE).is_file(),
+    })
+}
 
 pub fn dir(data_dir: &Path) -> PathBuf {
     data_dir.join(DIR_NAME)
@@ -196,13 +240,42 @@ impl<R: Runtime> Assets<R> for PackAssets<R> {
     }
 }
 
-/// Checks for a newer pack in the background; it's used from the next launch.
-pub fn spawn_update(pack_dir: PathBuf) {
+/// Checks for a newer pack in the background, tried again a few times if it
+/// fails; `installed` runs once a newer one is in (to use it right away).
+pub fn spawn_update(pack_dir: PathBuf, installed: impl FnOnce() + Send + 'static) {
+    let version = std::fs::read_to_string(pack_dir.join(VERSION_FILE)).ok().map(|v| v.trim().to_string());
+    set_status(|s| s.version = version.filter(|v| !v.is_empty()));
     tauri::async_runtime::spawn(async move {
-        match update(&pack_dir).await {
-            Ok(Some(version)) => println!("[icon_pack] Pack {version} downloaded, used from the next launch"),
-            Ok(None) => {}
-            Err(error) => eprintln!("[icon_pack] Update check failed: {error}"),
+        let mut waits = RETRY_AFTER.iter();
+        loop {
+            set_status(|s| s.busy = true);
+            match update(&pack_dir).await {
+                Ok(Some(version)) => {
+                    println!("[icon_pack] Pack {version} installed");
+                    set_status(|s| *s = PackStatus { version: Some(version), busy: false, checked: true, error: None });
+                    installed();
+                    return;
+                }
+                Ok(None) => {
+                    set_status(|s| {
+                        s.busy = false;
+                        s.checked = true;
+                        s.error = None;
+                    });
+                    return;
+                }
+                Err(error) => {
+                    eprintln!("[icon_pack] Update check failed: {error}");
+                    set_status(|s| {
+                        s.busy = false;
+                        s.error = Some(error);
+                    });
+                    match waits.next() {
+                        Some(wait) => tokio::time::sleep(*wait).await,
+                        None => return,
+                    }
+                }
+            }
         }
     });
 }
@@ -213,6 +286,11 @@ async fn update(pack_dir: &Path) -> Result<Option<String>, String> {
         let _ = rustls::crypto::ring::default_provider().install_default();
     }
     let client = reqwest::Client::builder().timeout(TIMEOUT).build().map_err(|e| e.to_string())?;
+    let pack_client = reqwest::Client::builder()
+        .connect_timeout(CONNECT_TIMEOUT)
+        .timeout(PACK_TIMEOUT)
+        .build()
+        .map_err(|e| e.to_string())?;
 
     let remote = fetch(&client, VERSION_FILE).await?;
     let remote = String::from_utf8_lossy(&remote).trim().to_string();
@@ -221,7 +299,7 @@ async fn update(pack_dir: &Path) -> Result<Option<String>, String> {
         return Ok(None);
     }
 
-    let pack: Value = serde_json::from_slice(&fetch(&client, "pack.json").await?).map_err(|e| e.to_string())?;
+    let pack: Value = serde_json::from_slice(&fetch(&pack_client, "pack.json").await?).map_err(|e| e.to_string())?;
     let version = install(pack_dir, &pack)?;
     Ok(Some(version))
 }

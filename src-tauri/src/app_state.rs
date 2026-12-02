@@ -4,7 +4,7 @@
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
@@ -55,7 +55,9 @@ pub struct Core {
 
 pub struct AppState {
     pub core: Mutex<Core>,
-    pub catalog: Catalog,
+    /// What the icon pack knows (spells, items, recipes): replaced as soon as
+    /// a newer pack is installed, see `catalog`.
+    pub(crate) catalog: RwLock<Arc<Catalog>>,
     pub hub: Arc<OverlayHub>,
     pub files: FileSource,
     /// Answers the in-game window's clicks (see overlay_server::HudRequest).
@@ -69,11 +71,26 @@ pub struct AppState {
 }
 
 impl AppState {
+    pub fn new_catalog(catalog: Catalog) -> RwLock<Arc<Catalog>> {
+        RwLock::new(Arc::new(catalog))
+    }
+
+    /// The current catalog (kept as long as the caller needs it, even if a
+    /// newer pack replaces it meanwhile).
+    pub fn catalog(&self) -> Arc<Catalog> {
+        self.catalog.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// A newer pack just installed: what it knows, from now on.
+    pub fn replace_catalog(&self, catalog: Catalog) {
+        *self.catalog.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(catalog);
+    }
+
     /// The display config the overlay needs: the layout plus the icons.
     pub fn overlay_config(&self, layout: &Value) -> Value {
         let mut config = layout.as_object().cloned().unwrap_or_default();
-        config.insert("classIcons".into(), Value::Object(self.catalog.class_icons.clone()));
-        config.insert("previewPool".into(), self.catalog.preview_pool.clone());
+        config.insert("classIcons".into(), Value::Object(self.catalog().class_icons.clone()));
+        config.insert("previewPool".into(), self.catalog().preview_pool.clone());
         Value::Object(config)
     }
 
@@ -213,17 +230,18 @@ fn handle_cast(state: &AppState, settings: &SettingsStore, tracker: &CombatTurnT
     let hero_class = str_field(hero, "class");
     // Summon spells (monster spells) mostly have no icon of their own: fall
     // back to the summoner's spell that brought the creature in.
-    let icon = state.catalog.spell_icon(hero_class, &cast.spell_name).or_else(|| {
+    let catalog = state.catalog();
+    let icon = catalog.spell_icon(hero_class, &cast.spell_name).or_else(|| {
         summoner.as_ref()?;
         let spell = tracker.summoning_spell_of(&cast.character_name)?;
-        state.catalog.spell_icon(hero_class, &spell)
+        catalog.spell_icon(hero_class, &spell)
     });
 
     state.hub.broadcast_cast(&json!({
         "characterName": cast.character_name,
         "heroName": hero_name,
         "class": hero_class,
-        "classIcon": state.catalog.class_icon(hero_class),
+        "classIcon": catalog.class_icon(hero_class),
         "spellName": cast.spell_name,
         "summon": summoner.is_some(),
         "color": hero.get("color"),

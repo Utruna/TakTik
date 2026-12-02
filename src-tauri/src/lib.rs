@@ -213,10 +213,29 @@ fn setup(app: &AppHandle, launched_at_login: bool) -> Result<(), Box<dyn std::er
     let resolver = app.asset_resolver();
     let files: FileSource = Arc::new(move |path: &str| resolver.get(path.to_string()).map(|asset| asset.bytes));
     let pack_dir = icon_pack::dir(&data_dir);
-    let catalog = Catalog::load_with_pack(|path| files(path).is_some(), icon_pack::load_spells(&pack_dir))
-        .with_items(icon_pack::load_items(&pack_dir))
-        .with_crafts(icon_pack::load_crafts(&pack_dir));
-    icon_pack::spawn_update(pack_dir);
+    let load_catalog = {
+        let files = files.clone();
+        move |pack_dir: &std::path::Path| {
+            Catalog::load_with_pack(|path| files(path).is_some(), icon_pack::load_spells(pack_dir))
+                .with_items(icon_pack::load_items(pack_dir))
+                .with_crafts(icon_pack::load_crafts(pack_dir))
+        }
+    };
+    let catalog = load_catalog(&pack_dir);
+    // A newer pack is used as soon as it's in: the catalog is rebuilt from it
+    // and what shows icons, items or recipes redraws.
+    let installed = {
+        let handle = app.clone();
+        let pack_dir = pack_dir.clone();
+        move || {
+            let Some(state) = handle.try_state::<AppState>() else { return };
+            state.replace_catalog(load_catalog(&pack_dir));
+            let _ = handle.emit_to(RECAP_WINDOW, "recap:changed", ());
+            let _ = handle.emit_to(FARM_WINDOW, "farm:changed", ());
+            let _ = handle.emit_to(SETTINGS_WINDOW, "pack:changed", ());
+        }
+    };
+    icon_pack::spawn_update(pack_dir, installed);
 
     let handle = app.clone();
     let hud: HudHandler = Arc::new(move |request| match request {
@@ -251,7 +270,7 @@ fn setup(app: &AppHandle, launched_at_login: bool) -> Result<(), Box<dyn std::er
             saved_fights: SavedFights::open(data_dir.join("saved_fights.json")),
             farm_list: FarmList::open(data_dir.join("farm_list.json")),
         }),
-        catalog,
+        catalog: AppState::new_catalog(catalog),
         hub: Arc::new(OverlayHub::default()),
         files,
         hud,
@@ -394,6 +413,7 @@ pub fn run() {
             commands::farm_remove_build,
             commands::farm_set_hidden,
             commands::farm_move,
+            commands::get_pack_status,
             commands::open_build_link,
             commands::get_farm,
             commands::show_farm,

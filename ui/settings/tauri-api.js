@@ -37,6 +37,8 @@
     showFarmList: () => invoke('show_farm_list'),
     hasUnseenFights: () => invoke('has_unseen_fights'),
     onUnseenFights: (callback) => on('recap:unseen', callback),
+    getPackStatus: () => invoke('get_pack_status'),
+    onPackChanged: (callback) => on('pack:changed', callback),
     getIngameOverlay: () => invoke('get_ingame_overlay'),
     setIngameOverlay: (enabled) => invoke('set_ingame_overlay', { enabled }),
     setIngameOverlayOnlyOverWakfu: (only) => invoke('set_ingame_overlay_only_over_wakfu', { only }),
