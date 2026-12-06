@@ -958,6 +958,7 @@ function renderUpdateStatus(payload) {
 $('update-check-btn').addEventListener('click', () => api.checkForUpdates());
 $('app-version').addEventListener('click', () => api.showWhatsNew());
 $('open-changelog').addEventListener('click', () => api.showWhatsNew());
+$('open-donate').addEventListener('click', () => api.openDonateLink().catch(() => {}));
 // Not Ankama's: said at the bottom of every page.
 const LEGAL_NOTE = 'Application non officielle, non affiliée à Ankama. WAKFU est une marque d’Ankama. '
   + 'Les illustrations et données du jeu restent sa propriété.';

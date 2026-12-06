@@ -72,6 +72,7 @@ async function render(since) {
 }
 
 document.getElementById('wn-all').addEventListener('click', () => render(ALL_VERSIONS));
+document.getElementById('wn-donate').addEventListener('click', () => invoke('open_donate_link').catch(() => {}));
 document.getElementById('wn-close').addEventListener('click', () => getCurrentWindow().close());
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') getCurrentWindow().close(); });
 

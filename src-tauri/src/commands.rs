@@ -322,9 +322,7 @@ pub fn get_recap(app: AppHandle, state: State<AppState>) -> Value {
         .flatten()
         .filter_map(|item| item["iconId"].as_u64())
         .collect();
-    icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || {
-        let _ = app.emit_to(RECAP_WINDOW, "recap:changed", ());
-    });
+    icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || item_icons_arrived(&app));
     recap
 }
 
@@ -518,9 +516,7 @@ pub async fn import_build(app: AppHandle, url: String) -> Result<Value, String> 
     }
     let icon_ids: Vec<u64> = items.iter().filter_map(|item| item["iconId"].as_u64()).collect();
     let handle = app.clone();
-    icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || {
-        let _ = handle.emit_to(RECAP_WINDOW, "recap:changed", ());
-    });
+    icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || item_icons_arrived(&handle));
     Ok(json!({
         "site": build.site,
         "name": build.name,
@@ -651,6 +647,20 @@ pub fn open_build_link(url: String) -> Result<(), String> {
     }
 }
 
+/// The Ko-fi page, in the browser: a fixed URL, never one from the page.
+#[tauri::command]
+pub fn open_donate_link() -> Result<(), String> {
+    const URL: &str = "https://ko-fi.com/utruna";
+    #[cfg(windows)]
+    {
+        std::process::Command::new("explorer").arg(URL).spawn().map(|_| ()).map_err(|e| e.to_string())
+    }
+    #[cfg(not(windows))]
+    {
+        tauri_plugin_opener::open_url(URL, None::<&str>).map_err(|e| e.to_string())
+    }
+}
+
 /// One click, from item to craft back to item to farm.
 #[tauri::command]
 pub fn farm_goal_to_item(app: AppHandle, state: State<AppState>, id: u64) -> Result<(), String> {
@@ -673,6 +683,13 @@ pub fn get_pack_status(state: State<AppState>) -> Value {
     icon_pack::status_json(&icon_pack::dir(&state.data_dir))
 }
 
+/// Item icons came in: both windows that show items redraw, whichever asked
+/// for them (an icon is downloaded once, for whoever needs it first).
+fn item_icons_arrived(app: &AppHandle) {
+    let _ = app.emit_to(RECAP_WINDOW, "recap:changed", ());
+    farm_edited(app);
+}
+
 /// The farm window follows the list's edits made in the recap.
 fn farm_edited(app: &AppHandle) {
     if app.get_webview_window(FARM_WINDOW).is_some() {
@@ -692,9 +709,7 @@ pub fn get_farm(app: AppHandle, state: State<AppState>) -> Value {
         .flatten()
         .filter_map(|item| item["iconId"].as_u64())
         .collect();
-    icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || {
-        let _ = app.emit_to(FARM_WINDOW, "farm:changed", ());
-    });
+    icon_pack::fetch_item_icons(&icon_pack::dir(&state.data_dir), icon_ids, move || item_icons_arrived(&app));
     farm
 }
 

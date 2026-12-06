@@ -210,9 +210,16 @@ fn setup(app: &AppHandle, launched_at_login: bool) -> Result<(), Box<dyn std::er
 
     // The overlay's files are the ones embedded in the exe for the settings
     // window (frontendDist = ui/): one copy serves both.
+    // The pack first: in `tauri dev` the resolver reads ui/ from disk and
+    // skips PackAssets.
     let resolver = app.asset_resolver();
-    let files: FileSource = Arc::new(move |path: &str| resolver.get(path.to_string()).map(|asset| asset.bytes));
     let pack_dir = icon_pack::dir(&data_dir);
+    let files: FileSource = {
+        let pack_dir = pack_dir.clone();
+        Arc::new(move |path: &str| {
+            icon_pack::read_pack_file(&pack_dir, path).or_else(|| resolver.get(path.to_string()).map(|asset| asset.bytes))
+        })
+    };
     let load_catalog = {
         let files = files.clone();
         move |pack_dir: &std::path::Path| {
@@ -360,6 +367,21 @@ pub fn run() {
     icon_pack::put_in_front(&mut context, icon_pack::dir(&data_dir()));
 
     let mut builder = tauri::Builder::default();
+    // `tauri dev` serves the windows from ui/ on disk, where the pack's icons
+    // aren't: they're served from `pack://` instead (see assetUrl in the UI).
+    #[cfg(dev)]
+    {
+        let pack_dir = icon_pack::dir(&data_dir());
+        builder = builder.register_uri_scheme_protocol("pack", move |_ctx, request| {
+            let found = icon_pack::read_pack_file(&pack_dir, request.uri().path());
+            let response = tauri::http::Response::builder().header("Access-Control-Allow-Origin", "*");
+            match found {
+                Some(png) => response.header("Content-Type", "image/png").body(png),
+                None => response.status(404).body(Vec::new()),
+            }
+            .unwrap_or_default()
+        });
+    }
     if !isolated_profile {
         // Only one instance may run at a time — a second launch (e.g.
         // double-clicking the exe while it's already in the tray) would
@@ -415,6 +437,7 @@ pub fn run() {
             commands::farm_move,
             commands::get_pack_status,
             commands::open_build_link,
+            commands::open_donate_link,
             commands::get_farm,
             commands::show_farm,
             commands::show_farm_list,

@@ -33,6 +33,7 @@
     setLaunchAtLogin: (enabled) => invoke('set_launch_at_login', { enabled }),
     getAppVersion: () => invoke('get_app_version'),
     showWhatsNew: () => invoke('show_whats_new'),
+    openDonateLink: () => invoke('open_donate_link'),
     showRecap: () => invoke('show_recap'),
     showFarmList: () => invoke('show_farm_list'),
     hasUnseenFights: () => invoke('has_unseen_fights'),

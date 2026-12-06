@@ -54,6 +54,16 @@ const state = {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Builds an element: h('span', { class: 'x', text: 'y' }, child…). */
+/**
+ * A ui/ path as an image URL. Under `tauri dev` the pages come from ui/ on
+ * disk, without the downloaded pack: its icons come from `pack://` then.
+ */
+function assetUrl(path) {
+  const dev = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  if (!dev || !path.startsWith('assets/pack/')) return `../${path}`;
+  return `${navigator.userAgent.includes('Windows') ? 'http://pack.localhost' : 'pack://localhost'}/${path}`;
+}
+
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -305,7 +315,7 @@ function tipOf(tile, mode) {
 
 function spellTile(tile, color, size, extra = {}) {
   const img = tile.spell?.icon
-    ? h('img', { class: 'rc-spell-img', src: `../${tile.spell.icon}`, alt: '' })
+    ? h('img', { class: 'rc-spell-img', src: assetUrl(tile.spell.icon), alt: '' })
     : h('span', { class: 'rc-spell-img blank', style: { '--spell-tint': rgba(color, 0.55) } });
   if (size) Object.assign(img.style, { width: `${size}px`, height: `${size}px` });
   return h(extra.tag || 'span', {
@@ -677,7 +687,7 @@ function pickForFarm(item) {
 /** An item's icon, or a hatched square when it has none (yet). */
 function itemIcon(item, size = 32) {
   const img = item.icon
-    ? h('img', { class: 'rc-loot-img', src: `../${item.icon}`, alt: '', onerror: (e) => e.target.classList.add('missing') })
+    ? h('img', { class: 'rc-loot-img', src: assetUrl(item.icon), alt: '', onerror: (e) => e.target.classList.add('missing') })
     : h('span', { class: 'rc-loot-img missing' });
   if (size !== 32) Object.assign(img.style, { width: `${size}px`, height: `${size}px` });
   return img;

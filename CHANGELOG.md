@@ -1,3 +1,11 @@
+## v2.4.3
+
+### Les icônes de la liste de farm arrivent bien plus vite
+
+- **Chargement des icônes** : la première fois qu'un objet s'affiche, son icône est téléchargée. Elles l'étaient une par une, et la fenêtre attendait la dernière avant de toutes les montrer : une liste bien remplie pouvait rester sans icônes une dizaine de secondes. Elles sont maintenant téléchargées plusieurs à la fois et apparaissent au fur et à mesure.
+- **Fenêtre de suivi du farm** : elle se met à jour dès que des icônes arrivent, même quand c'est le récap des combats qui les a demandées. Avant, elle pouvait rester sans icônes jusqu'à la modification suivante de la liste.
+- **Soutenir le projet** : un lien vers la page Ko-fi de Taktik, pour ceux qui veulent donner un coup de pouce.
+
 ## v2.4.2
 
 ### Couper l'overlay OBS d'un clic

@@ -142,13 +142,31 @@ fn pack_file(pack_dir: &Path, key: &str) -> Option<PathBuf> {
     Some(pack_dir.join(folder).join(name))
 }
 
+/// A pack icon by its served path (`assets/pack/…`), None for any other
+/// path or an icon not cached.
+pub fn read_pack_file(pack_dir: &Path, key: &str) -> Option<Vec<u8>> {
+    std::fs::read(pack_file(pack_dir, key)?).ok()
+}
+
 /// Item icons already asked for this session (downloaded, on their way, or
 /// missing from the branch): never asked twice.
 static REQUESTED_ITEMS: LazyLock<Mutex<HashSet<u64>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
 
+/// Item icons downloaded at once: enough to fill a farm list in a second or
+/// two, without hammering the host.
+const PARALLEL_ITEM_FETCHES: usize = 8;
+/// While icons are coming in, `arrived` runs at most this often (each run
+/// redraws whole windows), and once more after the last one.
+const ARRIVED_EVERY: Duration = Duration::from_millis(400);
+
 /// Downloads the icons of these items that aren't cached yet, in the
-/// background; `done` runs once some arrived (to redraw what shows them).
-pub fn fetch_item_icons(pack_dir: &Path, icon_ids: impl IntoIterator<Item = u64>, done: impl FnOnce() + Send + 'static) {
+/// background, several at a time; `arrived` runs as they come in (to redraw
+/// what shows them).
+pub fn fetch_item_icons(
+    pack_dir: &Path,
+    icon_ids: impl IntoIterator<Item = u64>,
+    arrived: impl Fn() + Send + Sync + 'static,
+) {
     let dir = pack_dir.join(ITEMS_DIR);
     let wanted: Vec<u64> = {
         let Ok(mut requested) = REQUESTED_ITEMS.lock() else { return };
@@ -165,29 +183,60 @@ pub fn fetch_item_icons(pack_dir: &Path, icon_ids: impl IntoIterator<Item = u64>
             let _ = rustls::crypto::ring::default_provider().install_default();
         }
         let Ok(client) = reqwest::Client::builder().timeout(TIMEOUT).build() else { return };
-        let mut any = false;
+        if std::fs::create_dir_all(&dir).is_err() {
+            return;
+        }
+        let slots = std::sync::Arc::new(tokio::sync::Semaphore::new(PARALLEL_ITEM_FETCHES));
+        let mut downloads = tokio::task::JoinSet::new();
         for id in wanted {
-            match fetch(&client, &format!("{ITEMS_DIR}/{id}.png")).await {
-                // Only a PNG is kept (not an error page).
-                Ok(png) if png.starts_with(b"\x89PNG") => {
-                    let path = dir.join(format!("{id}.png"));
-                    let tmp = dir.join(format!("{id}.png.tmp"));
-                    let written = std::fs::create_dir_all(&dir)
-                        .and_then(|()| std::fs::write(&tmp, &png))
-                        .and_then(|()| std::fs::rename(&tmp, &path));
-                    match written {
-                        Ok(()) => any = true,
-                        Err(error) => eprintln!("[icon_pack] Item icon {id}: {error}"),
-                    }
-                }
-                Ok(_) => eprintln!("[icon_pack] Item icon {id}: not a PNG"),
-                Err(error) => eprintln!("[icon_pack] Item icon {error}"),
+            let (client, dir, slots) = (client.clone(), dir.clone(), slots.clone());
+            downloads.spawn(async move {
+                let _slot = slots.acquire_owned().await.ok()?;
+                fetch_item_icon(&client, &dir, id).await
+            });
+        }
+        let mut unshown = false;
+        let mut last_shown = std::time::Instant::now();
+        while let Some(result) = downloads.join_next().await {
+            if matches!(result, Ok(Some(()))) {
+                unshown = true;
+            }
+            if unshown && last_shown.elapsed() >= ARRIVED_EVERY {
+                arrived();
+                unshown = false;
+                last_shown = std::time::Instant::now();
             }
         }
-        if any {
-            done();
+        if unshown {
+            arrived();
         }
     });
+}
+
+/// One item icon into the cache; Some once it's there.
+async fn fetch_item_icon(client: &reqwest::Client, dir: &Path, id: u64) -> Option<()> {
+    match fetch(client, &format!("{ITEMS_DIR}/{id}.png")).await {
+        // Only a PNG is kept (not an error page).
+        Ok(png) if png.starts_with(b"\x89PNG") => {
+            let path = dir.join(format!("{id}.png"));
+            let tmp = dir.join(format!("{id}.png.tmp"));
+            match std::fs::write(&tmp, &png).and_then(|()| std::fs::rename(&tmp, &path)) {
+                Ok(()) => Some(()),
+                Err(error) => {
+                    eprintln!("[icon_pack] Item icon {id}: {error}");
+                    None
+                }
+            }
+        }
+        Ok(_) => {
+            eprintln!("[icon_pack] Item icon {id}: not a PNG");
+            None
+        }
+        Err(error) => {
+            eprintln!("[icon_pack] Item icon {error}");
+            None
+        }
+    }
 }
 
 /// Puts the cached pack's icons in front of the exe's embedded files, for the
@@ -226,7 +275,7 @@ impl<R: Runtime> Assets<R> for PackAssets<R> {
 
     fn get(&self, key: &AssetKey) -> Option<Cow<'_, [u8]>> {
         match pack_file(&self.pack_dir, key.as_ref()) {
-            Some(path) => std::fs::read(path).ok().map(Cow::Owned),
+            Some(_) => read_pack_file(&self.pack_dir, key.as_ref()).map(Cow::Owned),
             None => self.embedded.get(key),
         }
     }

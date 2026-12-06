@@ -14,6 +14,16 @@ let onTop = true;
 const pct = (x) => `${Math.floor(x * 100)} %`;
 const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
 
+/**
+ * A ui/ path as an image URL. Under `tauri dev` the pages come from ui/ on
+ * disk, without the downloaded pack: its icons come from `pack://` then.
+ */
+function assetUrl(path) {
+  const dev = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  if (!dev || !path.startsWith('assets/pack/')) return `../${path}`;
+  return `${navigator.userAgent.includes('Windows') ? 'http://pack.localhost' : 'pack://localhost'}/${path}`;
+}
+
 function h(tag, attrs = {}, ...children) {
   const svg = ['svg', 'circle'].includes(tag);
   const node = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
@@ -91,7 +101,7 @@ function tile(entry) {
   const bumped = shown.has(entry.key) && entry.progress > shown.get(entry.key);
   shown.set(entry.key, entry.progress);
   const icon = entry.icon
-    ? h('img', { class: 'fm-icon', src: `../${entry.icon}`, alt: '', onerror: (e) => e.target.classList.add('missing') })
+    ? h('img', { class: 'fm-icon', src: assetUrl(entry.icon), alt: '', onerror: (e) => e.target.classList.add('missing') })
     : h('span', { class: 'fm-icon missing' });
   const node = h('li', {
     class: `fm-tile${done ? ' done' : ''}${bumped ? ' bump' : ''}${entry.color ? ' goal' : ''}`,
