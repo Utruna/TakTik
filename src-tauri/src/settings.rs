@@ -221,6 +221,31 @@ impl SettingsStore {
         PathBuf::from(self.state.get("logsDir").and_then(Value::as_str).unwrap_or_default())
     }
 
+    /// "auto" (the game's language) or a language code (see i18n).
+    pub fn language(&self) -> &str {
+        self.state.get("language").and_then(Value::as_str).unwrap_or(crate::i18n::AUTO)
+    }
+
+    pub fn set_language(&mut self, language: &str) {
+        self.state.insert("language".into(), json!(language));
+        self.persist();
+    }
+
+    /// The language the game was last seen writing its log in.
+    pub fn game_language(&self) -> Option<&str> {
+        self.state.get("gameLanguage").and_then(Value::as_str)
+    }
+
+    /// Returns whether it changed.
+    pub fn set_game_language(&mut self, language: &str) -> bool {
+        if self.game_language() == Some(language) {
+            return false;
+        }
+        self.state.insert("gameLanguage".into(), json!(language));
+        self.persist();
+        true
+    }
+
     pub fn onboarding_done(&self) -> bool {
         truthy(self.state.get("onboardingDone"))
     }

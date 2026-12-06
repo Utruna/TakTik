@@ -11,8 +11,8 @@ const RING = 2 * Math.PI * 26; // circumference of the ring (r = 26)
 const shown = new Map();
 let onTop = true;
 
-const pct = (x) => `${Math.floor(x * 100)} %`;
-const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
+const pct = (x) => t('common.percent', { n: Math.floor(x * 100) });
+const fmt = (n) => I18N.number(Math.round(n));
 
 /**
  * A ui/ path as an image URL. Under `tauri dev` the pages come from ui/ on
@@ -59,7 +59,7 @@ function isShown(item, farm) {
 function entriesOf(farm) {
   return farm.items.filter((item) => isShown(item, farm)).map((item) => ({
     key: item.name,
-    name: item.name,
+    name: I18N.item(item.name),
     icon: item.icon,
     ratio: Math.min(1, item.have / item.target),
     color: null,
@@ -80,8 +80,8 @@ function showTip(tile, entry) {
   // (replaceChildren would write a null out as "null".)
   tip.replaceChildren(...[
     h('strong', { class: 'fm-tip-name', text: entry.name, style: entry.color ? `color: ${entry.color}` : null }),
-    h('span', { class: 'fm-tip-detail', text: entry.ratio >= 1 ? `${entry.detail} · terminé` : `${entry.detail} · ${pct(entry.ratio)}` }),
-    shown.length ? h('span', { class: 'fm-tip-left', text: `Reste : ${shown.join(', ')}${entry.left.length > shown.length ? '…' : ''}` }) : null,
+    h('span', { class: 'fm-tip-detail', text: entry.ratio >= 1 ? t('farm.done', { detail: entry.detail }) : t('farm.progress', { detail: entry.detail, pct: pct(entry.ratio) }) }),
+    shown.length ? h('span', { class: 'fm-tip-left', text: t('farm.left', { names: `${shown.join(', ')}${entry.left.length > shown.length ? '…' : ''}` }) }) : null,
   ].filter(Boolean));
   tip.hidden = false;
   // Under the tile, kept inside the window.
@@ -119,7 +119,7 @@ function tile(entry) {
       })),
     icon,
     done ? h('span', { class: 'fm-check', 'aria-hidden': 'true', text: '✓' }) : null),
-  h('span', { class: 'fm-pct num', text: done ? 'OK' : pct(entry.ratio) }),
+  h('span', { class: 'fm-pct num', text: done ? t('common.ok') : pct(entry.ratio) }),
   h('span', { class: 'fm-count', text: entry.count }));
   node.addEventListener('mouseenter', () => showTip(node, entry));
   node.addEventListener('focus', () => showTip(node, entry));
@@ -129,6 +129,7 @@ function tile(entry) {
 }
 
 async function load() {
+  document.getElementById('fm-pin').title = t(onTop ? 'farm.pin.on' : 'farm.pin.off');
   const farm = await invoke('get_farm');
   const entries = entriesOf(farm);
   // Of what the window shows (the list's own figure counts the masked too).
@@ -140,8 +141,8 @@ async function load() {
   hideTip();
   if (!entries.length) {
     grid.replaceChildren(h('li', { class: 'fm-empty' },
-      h('span', { text: 'Ta liste de farm est vide.' }),
-      h('button', { type: 'button', class: 'btn xs', onclick: () => invoke('show_farm_list') }, 'Choisir des objets')));
+      h('span', { text: t('farm.empty') }),
+      h('button', { type: 'button', class: 'btn xs', onclick: () => invoke('show_farm_list') }, t('farm.choose'))));
     return;
   }
   // Unfinished first, closest to done first; finished ones at the end.
@@ -152,9 +153,10 @@ async function load() {
 document.getElementById('fm-pin').addEventListener('click', (e) => {
   onTop = !onTop;
   e.currentTarget.setAttribute('aria-pressed', String(onTop));
-  e.currentTarget.title = onTop ? 'Toujours au premier plan' : 'Garder au premier plan';
+  e.currentTarget.title = t(onTop ? 'farm.pin.on' : 'farm.pin.off');
   invoke('set_farm_on_top', { onTop });
 });
 
 listen('farm:changed', load);
-load();
+I18N.onChange(load);
+I18N.ready.then(load);

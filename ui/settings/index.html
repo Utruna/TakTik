@@ -3,55 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Réglages — Taktik</title>
+  <title data-i18n="settings.title">Réglages — Taktik</title>
   <link rel="stylesheet" href="settings.css">
 </head>
 <body>
   <div id="app">
     <!-- ── Barre latérale ─────────────────────────────────────────────── -->
-    <nav class="sidebar" aria-label="Sections des réglages">
+    <nav class="sidebar" aria-label="Sections des réglages" data-i18n-aria-label="settings.nav">
       <div class="brand">
         <img class="brand-mark" src="../assets/logo.png" alt="">
         <div class="brand-text">
           <div class="brand-name">Taktik</div>
           <div class="brand-sub">Overlay</div>
         </div>
+        <label class="lang-pick" title="Langue · Language"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><select class="lang-select" data-lang-picker aria-label="Langue · Language"></select></label>
       </div>
 
       <div class="nav-links">
         <a href="#heros" class="nav-link" data-view="heros">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Héros</span>
+          <span data-i18n="nav.heroes">Héros</span>
         </a>
         <a href="#affichage" class="nav-link" data-view="affichage">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
-          <span>Affichage</span>
+          <span data-i18n="nav.display">Affichage</span>
         </a>
         <a href="#obs" class="nav-link" data-view="obs">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span>OBS &amp; diagnostic</span>
+          <span data-i18n-html="nav.obs">OBS &amp; diagnostic</span>
         </a>
       </div>
 
       <div class="side-actions">
       <button type="button" class="recap-btn" id="open-recap">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v-4"/><path d="M12 15V7"/><path d="M17 15v-6"/></svg>
-        <span class="grow">Récap des combats</span>
-        <span class="recap-new" id="recap-new" hidden>nouveau</span>
+        <span class="grow" data-i18n="nav.recap">Récap des combats</span>
+        <span class="recap-new" id="recap-new" hidden data-i18n="nav.recapNew">nouveau</span>
       </button>
       <button type="button" class="recap-btn" id="open-farm">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span class="grow">Liste de farm</span>
+        <span class="grow" data-i18n="nav.farm">Liste de farm</span>
       </button>
       </div>
 
       <div class="grow"></div>
 
       <a href="#obs" class="status-card">
-        <div class="eyebrow">État</div>
+        <div class="eyebrow" data-i18n="side.status">État</div>
         <div class="status-line">
           <span class="dot" id="side-logs-dot"></span>
-          <span class="grow">Logs Wakfu</span>
+          <span class="grow" data-i18n="side.logs">Logs Wakfu</span>
           <span class="status-value" id="side-logs-value">—</span>
         </div>
         <div class="status-line">
@@ -64,22 +65,22 @@
       <div class="side-footer">
         <button type="button" class="link-btn" id="rerun-wizard">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 9-9"/><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M17.8 6.2 19 5"/><path d="M12.2 6.2 11 5"/></svg>
-          <span>Relancer l'assistant</span>
+          <span data-i18n="side.wizard">Relancer l'assistant</span>
         </button>
         <button type="button" class="link-btn" id="open-changelog">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
-          <span>Nouveautés et historique</span>
+          <span data-i18n="side.changelog">Nouveautés et historique</span>
         </button>
-        <button type="button" class="link-btn accent-link" id="open-donate" title="Ouvre la page Ko-fi dans le navigateur">
+        <button type="button" class="link-btn accent-link" id="open-donate" title="Ouvre la page Ko-fi dans le navigateur" data-i18n-title="side.donate.title">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-          <span>Soutenir le projet</span>
+          <span data-i18n="side.donate">Soutenir le projet</span>
         </button>
         <div class="version-row">
           <div class="version-text">
-            <button type="button" class="version-link mono" id="app-version" title="Voir les nouveautés">v—</button>
+            <button type="button" class="version-link mono" id="app-version" title="Voir les nouveautés" data-i18n-title="side.version.title">v—</button>
             <span class="muted-sm" id="update-status">—</span>
           </div>
-          <button type="button" class="icon-btn outlined" id="update-check-btn" aria-label="Vérifier les mises à jour" title="Vérifier les mises à jour">
+          <button type="button" class="icon-btn outlined" id="update-check-btn" aria-label="Vérifier les mises à jour" data-i18n-aria-label="side.updateCheck" title="Vérifier les mises à jour" data-i18n-title="side.updateCheck">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
           </button>
         </div>
@@ -90,12 +91,12 @@
     <main class="view" id="view-heros" hidden>
       <div class="page-head">
         <div class="page-title">
-          <h1>Héros suivis</h1>
-          <p>Seuls les sorts des héros actifs apparaissent sur l'overlay.</p>
+          <h1 data-i18n="heroes.title">Héros suivis</h1>
+          <p data-i18n="heroes.lead">Seuls les sorts des héros actifs apparaissent sur l'overlay.</p>
         </div>
         <button type="button" class="btn primary" id="add-hero-btn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Ajouter un héros</span>
+          <span data-i18n="heroes.add">Ajouter un héros</span>
         </button>
       </div>
       <ul class="hero-list" id="hero-list"></ul>
@@ -104,96 +105,96 @@
     <!-- ── Affichage ──────────────────────────────────────────────────── -->
     <main class="view" id="view-affichage" hidden>
       <div class="page-title">
-        <h1>Affichage</h1>
-        <p>Chaque réglage s'applique tout de suite à l'overlay.</p>
+        <h1 data-i18n="nav.display">Affichage</h1>
+        <p data-i18n="display.lead">Chaque réglage s'applique tout de suite à l'overlay.</p>
       </div>
       <div class="display-grid">
         <div class="display-controls">
           <fieldset class="field">
-            <legend class="field-label">Disposition</legend>
+            <legend class="field-label" data-i18n="display.layout">Disposition</legend>
             <div class="layout-picker" id="layout-picker"></div>
-            <span class="help">Le carré plein = le sort le plus récent.</span>
+            <span class="help" data-i18n="display.layout.help">Le carré plein = le sort le plus récent.</span>
           </fieldset>
 
           <div class="field" role="group" aria-labelledby="lbl-side">
-            <span class="field-label" id="lbl-side">Position de l'icône de classe</span>
+            <span class="field-label" id="lbl-side" data-i18n="display.side">Position de l'icône de classe</span>
             <div class="segmented" id="class-icon-side">
-              <button type="button" data-value="left">À gauche</button>
-              <button type="button" data-value="right">À droite</button>
+              <button type="button" data-value="left" data-i18n="display.side.left">À gauche</button>
+              <button type="button" data-value="right" data-i18n="display.side.right">À droite</button>
             </div>
           </div>
 
           <div class="field">
             <div class="field-row">
-              <label for="icon-size" class="field-label">Taille des icônes</label>
+              <label for="icon-size" class="field-label" data-i18n="display.iconSize">Taille des icônes</label>
               <span class="mono accent" id="icon-size-value"></span>
             </div>
             <input type="range" id="icon-size" min="16" max="128" step="1" value="32">
-            <span class="help">Icônes natives en 32 px : au-delà, rendu volontairement pixelisé.</span>
+            <span class="help" data-i18n="display.iconSize.help">Icônes natives en 32 px : au-delà, rendu volontairement pixelisé.</span>
           </div>
 
           <div class="field">
             <div class="field-row">
-              <label for="cast-lifetime" class="field-label">Durée d'affichage d'un sort</label>
+              <label for="cast-lifetime" class="field-label" data-i18n="display.lifetime">Durée d'affichage d'un sort</label>
               <span class="mono accent" id="cast-lifetime-value"></span>
             </div>
             <input type="range" id="cast-lifetime" min="1" max="60" step="0.5" value="6">
           </div>
 
           <div class="field-row">
-            <span class="field-label" id="lbl-max">Nombre max de sorts visibles</span>
+            <span class="field-label" id="lbl-max" data-i18n="display.maxVisible">Nombre max de sorts visibles</span>
             <div class="stepper" role="group" aria-labelledby="lbl-max">
-              <button type="button" id="max-dec" aria-label="Diminuer">−</button>
+              <button type="button" id="max-dec" aria-label="Diminuer" data-i18n-aria-label="common.decrease">−</button>
               <span aria-live="polite" class="mono" id="max-visible-value">8</span>
-              <button type="button" id="max-inc" aria-label="Augmenter">+</button>
+              <button type="button" id="max-inc" aria-label="Augmenter" data-i18n-aria-label="common.increase">+</button>
             </div>
           </div>
 
           <div class="field">
             <div class="switch-row">
               <button type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-damage" id="damage-counter-enabled"><span></span></button>
-              <span id="lbl-damage">Compteur de dégâts</span>
+              <span id="lbl-damage" data-i18n="display.damage">Compteur de dégâts</span>
             </div>
-            <div class="segmented" id="damage-counter-mode" role="group" aria-label="Ce que compte le compteur">
-              <button type="button" data-value="turn">Du tour</button>
-              <button type="button" data-value="fight">Du combat</button>
+            <div class="segmented" id="damage-counter-mode" role="group" aria-label="Ce que compte le compteur" data-i18n-aria-label="display.damage.mode">
+              <button type="button" data-value="turn" data-i18n="display.damage.turn">Du tour</button>
+              <button type="button" data-value="fight" data-i18n="display.damage.fight">Du combat</button>
             </div>
-            <span class="help">Dégâts infligés depuis le premier sort du tour, ou depuis le début du combat pour chaque héros, avec à côté les soins et l'armure qu'il a donnés (masqués tant qu'ils valent 0). À côté de l'icône de classe (dessous en vertical). Basculable aussi en jeu, depuis la barre de l'affichage tête haute.</span>
+            <span class="help" data-i18n="display.damage.help">Dégâts infligés depuis le premier sort du tour, ou depuis le début du combat pour chaque héros, avec à côté les soins et l'armure qu'il a donnés (masqués tant qu'ils valent 0). À côté de l'icône de classe (dessous en vertical). Basculable aussi en jeu, depuis la barre de l'affichage tête haute.</span>
           </div>
 
           <div class="field">
             <div class="switch-row">
               <button type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-obs" id="obs-enabled"><span></span></button>
-              <span id="lbl-obs">Overlay OBS</span>
+              <span id="lbl-obs" data-i18n="display.obs">Overlay OBS</span>
             </div>
-            <span class="help">Éteint, la source OBS n'affiche plus rien, sans avoir à la retirer de ta scène. L'affichage tête haute n'est pas concerné.</span>
+            <span class="help" data-i18n="display.obs.help">Éteint, la source OBS n'affiche plus rien, sans avoir à la retirer de ta scène. L'affichage tête haute n'est pas concerné.</span>
           </div>
 
           <div class="field">
             <div class="switch-row">
               <button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-ingame" id="ingame-enabled"><span></span></button>
-              <span id="lbl-ingame" class="grow">Affichage tête haute (sans OBS)</span>
+              <span id="lbl-ingame" class="grow" data-i18n="display.ingame">Affichage tête haute (sans OBS)</span>
               <button type="button" class="btn xs tuto-btn" id="open-hud-tuto">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
-                <span>Tuto</span>
+                <span data-i18n="display.tuto">Tuto</span>
               </button>
             </div>
-            <span class="help">L'overlay directement par-dessus Wakfu, les clics passent au travers sauf sur sa barre : la poignée pour le déplacer, Tour / Combat et le récap. Wakfu doit être en fenêtré ou plein écran fenêtré.</span>
+            <span class="help" data-i18n="display.ingame.help">L'overlay directement par-dessus Wakfu, les clics passent au travers sauf sur sa barre : la poignée pour le déplacer, Tour / Combat et le récap. Wakfu doit être en fenêtré ou plein écran fenêtré.</span>
             <div class="ingame-options" id="ingame-options" hidden>
               <div class="switch-row">
                 <button type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="lbl-ingame-wakfu" id="ingame-only-wakfu"><span></span></button>
-                <span id="lbl-ingame-wakfu">Seulement quand Wakfu est au premier plan</span>
+                <span id="lbl-ingame-wakfu" data-i18n="display.ingame.onlyWakfu">Seulement quand Wakfu est au premier plan</span>
               </div>
-              <p class="help" id="ingame-only-wakfu-hint" hidden>Indisponible dans cette session (Wayland sans XWayland) : l'overlay reste affiché par-dessus tout.</p>
+              <p class="help" id="ingame-only-wakfu-hint" hidden data-i18n="display.ingame.onlyWakfu.unavailable">Indisponible dans cette session (Wayland sans XWayland) : l'overlay reste affiché par-dessus tout.</p>
             </div>
             <p class="error" id="ingame-error"></p>
           </div>
         </div>
 
-        <section class="preview-col" aria-label="Aperçu de l'overlay">
+        <section class="preview-col" aria-label="Aperçu de l'overlay" data-i18n-aria-label="display.preview.section">
           <div class="field-row">
-            <span class="field-label">Aperçu</span>
-            <span class="eyebrow">coin haut-droit d'OBS</span>
+            <span class="field-label" data-i18n="display.preview">Aperçu</span>
+            <span class="eyebrow" data-i18n="display.preview.corner">coin haut-droit d'OBS</span>
           </div>
           <div class="preview-stage" id="preview-stage">
             <div class="preview-box" id="preview-box">
@@ -204,7 +205,7 @@
                     <div class="pv-damage" id="pv-damage">
                       <div class="td-frame"></div>
                       <div class="td-fill"></div>
-                      <div class="td-body"><span class="td-tag" id="pv-damage-tag">Tour</span><span class="td-value">87 412</span></div>
+                      <div class="td-body"><span class="td-tag" id="pv-damage-tag" data-i18n="overlay.turn">Tour</span><span class="td-value">87 412</span></div>
                     </div>
                     <div class="pv-support" id="pv-support">
                       <div class="sp sp-heal"><div class="sp-frame"></div><div class="sp-fill"></div><div class="sp-body"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7-4.4-9.5-8.5C.5 9 2.5 5 6.5 5c2.2 0 3.6 1.2 5.5 3.2C13.9 6.2 15.3 5 17.5 5c4 0 6 4 4 7.5C19 16.6 12 21 12 21z"/></svg><span class="sp-value">12,4 k</span></div></div>
@@ -218,14 +219,14 @@
           </div>
           <div class="size-card">
             <div class="size-text">
-              <span class="muted-sm">Source navigateur OBS</span>
+              <span class="muted-sm" data-i18n="display.obsSource">Source navigateur OBS</span>
               <span class="mono strong" id="obs-size"></span>
             </div>
-            <button type="button" class="btn ghost sm" id="copy-size">Copier</button>
+            <button type="button" class="btn ghost sm" id="copy-size" data-i18n="common.copy">Copier</button>
           </div>
           <div class="switch-row">
             <button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-prev" id="preview-enabled"><span></span></button>
-            <span id="lbl-prev">Envoyer aussi ces sorts factices à OBS</span>
+            <span id="lbl-prev" data-i18n="display.previewToObs">Envoyer aussi ces sorts factices à OBS</span>
           </div>
         </section>
       </div>
@@ -233,12 +234,12 @@
 
     <!-- ── OBS & diagnostic ───────────────────────────────────────────── -->
     <main class="view" id="view-obs" hidden>
-      <h1>OBS &amp; diagnostic</h1>
+      <h1 data-i18n-html="nav.obs">OBS &amp; diagnostic</h1>
       <div class="diag-cards">
         <div class="diag-card" id="card-logs">
           <span class="diag-icon"></span>
           <div class="diag-text">
-            <span class="diag-label">Logs Wakfu</span>
+            <span class="diag-label" data-i18n="side.logs">Logs Wakfu</span>
             <span class="diag-value"></span>
           </div>
         </div>
@@ -252,7 +253,7 @@
         <div class="diag-card" id="card-last">
           <span class="diag-icon neutral"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
           <div class="diag-text">
-            <span class="diag-label">Dernier sort détecté</span>
+            <span class="diag-label" data-i18n="obs.lastCast">Dernier sort détecté</span>
             <span class="diag-value" id="last-cast">—</span>
           </div>
         </div>
@@ -261,60 +262,60 @@
       <div class="obs-grid">
         <div class="obs-left">
           <section class="card" aria-labelledby="h-connect">
-            <h2 id="h-connect">Ajouter l'overlay dans OBS</h2>
-            <div class="segmented" role="tablist" aria-label="Méthode" id="obs-method">
-              <button type="button" role="tab" data-value="url">Lien local · recommandé</button>
-              <button type="button" role="tab" data-value="file">Fichier local</button>
+            <h2 id="h-connect" data-i18n="obs.add">Ajouter l'overlay dans OBS</h2>
+            <div class="segmented" role="tablist" aria-label="Méthode" data-i18n-aria-label="obs.method" id="obs-method">
+              <button type="button" role="tab" data-value="url" data-i18n="obs.method.url">Lien local · recommandé</button>
+              <button type="button" role="tab" data-value="file" data-i18n="obs.method.file">Fichier local</button>
             </div>
             <div class="method-panel" data-method="url">
               <div class="copy-field">
                 <span class="mono" id="overlay-url">—</span>
-                <button type="button" class="copy-btn" id="copy-url">Copier</button>
+                <button type="button" class="copy-btn" id="copy-url" data-i18n="common.copy">Copier</button>
               </div>
               <ol class="steps">
-                <li>Dans OBS, ajoute une source <strong>Navigateur</strong>.</li>
-                <li>Laisse « Fichier local » décoché et colle ce lien dans <strong>URL</strong>.</li>
-                <li>Taille : <span class="mono white obs-size-inline"></span> (voir Affichage).</li>
+                <li data-i18n-html="obs.url.step1">Dans OBS, ajoute une source <strong>Navigateur</strong>.</li>
+                <li data-i18n-html="obs.url.step2">Laisse « Fichier local » décoché et colle ce lien dans <strong>URL</strong>.</li>
+                <li data-i18n-html="obs.size.step">Taille : <span class="mono white obs-size-inline"></span> (voir Affichage).</li>
               </ol>
               <span class="help" id="obs-url-help">Si OBS démarre avant l'application, actualise la source (ou active « Lancer avec Windows »).</span>
             </div>
             <div class="method-panel" data-method="file" hidden>
               <div class="copy-field">
                 <span class="mono path" id="obs-loader-path">—</span>
-                <button type="button" class="copy-btn" id="copy-file">Copier</button>
+                <button type="button" class="copy-btn" id="copy-file" data-i18n="common.copy">Copier</button>
               </div>
               <button type="button" class="link-btn accent-link" id="show-obs-loader">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
                 <span id="show-obs-loader-label">Afficher le fichier dans l'explorateur</span>
               </button>
               <ol class="steps">
-                <li>Dans OBS, ajoute une source <strong>Navigateur</strong>.</li>
-                <li>Coche <strong>Fichier local</strong>, clique sur <strong>Parcourir</strong> et colle ce chemin dans le champ <strong>Nom du fichier</strong> (pas dans la barre d'adresse en haut).</li>
-                <li>Taille : <span class="mono white obs-size-inline"></span> (voir Affichage).</li>
+                <li data-i18n-html="obs.url.step1">Dans OBS, ajoute une source <strong>Navigateur</strong>.</li>
+                <li data-i18n-html="obs.file.step2">Coche <strong>Fichier local</strong>, clique sur <strong>Parcourir</strong> et colle ce chemin dans le champ <strong>Nom du fichier</strong> (pas dans la barre d'adresse en haut).</li>
+                <li data-i18n-html="obs.size.step">Taille : <span class="mono white obs-size-inline"></span> (voir Affichage).</li>
               </ol>
-              <span class="help">Fonctionne même si OBS démarre avant l'application.</span>
+              <span class="help" data-i18n="obs.file.help">Fonctionne même si OBS démarre avant l'application.</span>
             </div>
             <p class="error" id="overlay-error"></p>
           </section>
 
           <section class="card" aria-labelledby="h-adv">
-            <h2 id="h-adv">Configuration</h2>
+            <h2 id="h-adv" data-i18n="config.title">Configuration</h2>
             <div class="field tight">
-              <label for="logs-dir-input" class="sub-label">Dossier de logs surveillé</label>
+              <label for="logs-dir-input" class="sub-label" data-i18n="config.logsDir">Dossier de logs surveillé</label>
               <div class="inline-inputs">
                 <input type="text" id="logs-dir-input" class="input mono sm" spellcheck="false">
-                <button type="button" class="icon-btn outlined" id="logs-dir-browse" aria-label="Parcourir" title="Parcourir">
+                <button type="button" class="icon-btn outlined" id="logs-dir-browse" aria-label="Parcourir" data-i18n-aria-label="common.browse" title="Parcourir" data-i18n-title="common.browse">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
                 </button>
               </div>
               <p class="error" id="logs-dir-error"></p>
             </div>
             <div class="field-row pack-row">
-              <span>Pack d'icônes et d'objets</span>
+              <span data-i18n="config.pack">Pack d'icônes et d'objets</span>
               <span class="pack-status" id="pack-status" aria-live="polite">—</span>
             </div>
             <div class="field-row">
-              <label for="overlay-port-input">Port de l'overlay</label>
+              <label for="overlay-port-input" data-i18n="config.port">Port de l'overlay</label>
               <input type="text" inputmode="numeric" id="overlay-port-input" class="input mono port">
             </div>
             <p class="error" id="overlay-port-error"></p>
@@ -322,20 +323,20 @@
               <span id="lbl-boot">Lancer avec Windows (zone de notification)</span>
               <button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-boot" id="launch-at-login"><span></span></button>
             </div>
-            <p class="help" id="launch-at-login-hint" hidden>Indisponible en développement (build non packagé).</p>
+            <p class="help" id="launch-at-login-hint" hidden data-i18n="config.boot.unavailable">Indisponible en développement (build non packagé).</p>
           </section>
         </div>
 
         <section class="activity" aria-labelledby="h-log">
           <div class="activity-head">
-            <h2 id="h-log"><span class="dot ok"></span>Activité en temps réel</h2>
-            <button type="button" class="btn ghost xs" id="clear-debug-log">Effacer</button>
+            <h2 id="h-log" data-i18n-html="activity.title"><span class="dot ok"></span>Activité en temps réel</h2>
+            <button type="button" class="btn ghost xs" id="clear-debug-log" data-i18n="activity.clear">Effacer</button>
           </div>
           <ul aria-live="polite" class="activity-list" id="debug-log"></ul>
           <div class="activity-legend">
-            <span><span class="dot ok"></span>affiché</span>
-            <span><span class="dot muted"></span>ignoré</span>
-            <span><span class="dot err square"></span>erreur</span>
+            <span data-i18n-html="activity.shown"><span class="dot ok"></span>affiché</span>
+            <span data-i18n-html="activity.ignored"><span class="dot muted"></span>ignoré</span>
+            <span data-i18n-html="activity.error"><span class="dot err square"></span>erreur</span>
           </div>
         </section>
       </div>
@@ -347,27 +348,28 @@
         <div class="brand">
           <img class="brand-mark" src="../assets/logo.png" alt="">
           <span class="brand-name">Taktik</span>
+          <label class="lang-pick" title="Langue · Language"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><select class="lang-select" data-lang-picker aria-label="Langue · Language"></select></label>
         </div>
         <div class="page-title">
-          <h1 class="wizard-title">Prêt en quatre étapes</h1>
-          <p>Tout reste modifiable ensuite dans les réglages.</p>
+          <h1 class="wizard-title" data-i18n="wizard.title">Prêt en quatre étapes</h1>
+          <p data-i18n="wizard.lead">Tout reste modifiable ensuite dans les réglages.</p>
         </div>
         <ol class="wizard-steps" id="wizard-steps"></ol>
         <div class="grow"></div>
-        <button type="button" class="link-btn" id="wizard-skip">Passer, je configure moi-même</button>
+        <button type="button" class="link-btn" id="wizard-skip" data-i18n="wizard.skip">Passer, je configure moi-même</button>
       </aside>
       <div class="wizard-main">
         <section class="wizard-step" data-step="1">
           <div class="step-head">
-            <span class="eyebrow accent">Étape 1 sur 4</span>
-            <h2>Quel personnage suivre ?</h2>
+            <span class="eyebrow accent" data-i18n="wizard.step1">Étape 1 sur 4</span>
+            <h2 data-i18n="wizard.step1.title">Quel personnage suivre ?</h2>
           </div>
           <div class="field tight narrow">
-            <label for="wz-name" class="sub-label">Nom exact du personnage en jeu</label>
-            <input type="text" id="wz-name" class="input lg" placeholder="ex. Lueur Ocre" spellcheck="false">
+            <label for="wz-name" class="sub-label" data-i18n="wizard.name">Nom exact du personnage en jeu</label>
+            <input type="text" id="wz-name" class="input lg" placeholder="ex. Lueur Ocre" data-i18n-placeholder="wizard.name.placeholder" spellcheck="false">
           </div>
           <div class="field tight" role="radiogroup" aria-labelledby="wz-cls">
-            <span id="wz-cls" class="sub-label">Classe</span>
+            <span id="wz-cls" class="sub-label" data-i18n="wizard.class">Classe</span>
             <div class="class-grid" id="wz-classes"></div>
           </div>
           <p class="error" id="wz-error"></p>
@@ -375,24 +377,24 @@
 
         <section class="wizard-step" data-step="2" hidden>
           <div class="step-head">
-            <span class="eyebrow accent">Étape 2 sur 4</span>
-            <h2>Tu streames ou tu joues ?</h2>
-            <p class="lead">Choisis où afficher tes sorts. Les deux peuvent marcher en même temps, et tu peux changer d'avis quand tu veux dans les réglages.</p>
+            <span class="eyebrow accent" data-i18n="wizard.step2">Étape 2 sur 4</span>
+            <h2 data-i18n="wizard.step2.title">Tu streames ou tu joues ?</h2>
+            <p class="lead" data-i18n="wizard.step2.lead">Choisis où afficher tes sorts. Les deux peuvent marcher en même temps, et tu peux changer d'avis quand tu veux dans les réglages.</p>
           </div>
-          <div class="mode-grid" role="radiogroup" aria-label="Où afficher les sorts" id="wz-modes">
+          <div class="mode-grid" role="radiogroup" aria-label="Où afficher les sorts" data-i18n-aria-label="wizard.modes" id="wz-modes">
             <button type="button" class="mode-option" role="radio" aria-checked="false" data-mode="obs">
               <span class="mode-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 19.1a10 10 0 0 1 0-14.2"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>
               </span>
-              <span class="mode-name">Mode streamer</span>
-              <span class="mode-text">Tes sorts apparaissent sur ton stream, dans une source navigateur d'<strong>OBS</strong>.</span>
+              <span class="mode-name" data-i18n="wizard.mode.obs">Mode streamer</span>
+              <span class="mode-text" data-i18n-html="wizard.mode.obs.text">Tes sorts apparaissent sur ton stream, dans une source navigateur d'<strong>OBS</strong>.</span>
             </button>
             <button type="button" class="mode-option" role="radio" aria-checked="false" data-mode="hud">
               <span class="mode-icon">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4"/><path d="M8 10v4"/><path d="M15 13h.01"/><path d="M18 11h.01"/></svg>
               </span>
-              <span class="mode-name">Mode joueur</span>
-              <span class="mode-text">Tes sorts apparaissent <strong>par-dessus Wakfu</strong>, sur ton écran. Pas besoin d'OBS.</span>
+              <span class="mode-name" data-i18n="wizard.mode.hud">Mode joueur</span>
+              <span class="mode-text" data-i18n-html="wizard.mode.hud.text">Tes sorts apparaissent <strong>par-dessus Wakfu</strong>, sur ton écran. Pas besoin d'OBS.</span>
             </button>
           </div>
           <p class="error" id="wz-mode-error"></p>
@@ -400,22 +402,22 @@
 
         <section class="wizard-step narrow-560" data-step="3" data-mode="obs" hidden>
           <div class="step-head">
-            <span class="eyebrow accent">Étape 3 sur 4</span>
-            <h2>Ajoute l'overlay dans OBS</h2>
+            <span class="eyebrow accent" data-i18n="wizard.step3">Étape 3 sur 4</span>
+            <h2 data-i18n="wizard.obs.title">Ajoute l'overlay dans OBS</h2>
           </div>
           <ol class="big-steps">
-            <li><span class="num">1</span><span>Dans OBS, clique sur <strong>+</strong> dans Sources et choisis <strong>Navigateur</strong>.</span></li>
+            <li><span class="num">1</span><span data-i18n-html="wizard.obs.step1">Dans OBS, clique sur <strong>+</strong> dans Sources et choisis <strong>Navigateur</strong>.</span></li>
             <li>
               <span class="num">2</span>
               <div class="big-step-body">
-                <span>Laisse « Fichier local » décoché et colle ce lien dans <strong>URL</strong> :</span>
+                <span data-i18n-html="wizard.obs.step2">Laisse « Fichier local » décoché et colle ce lien dans <strong>URL</strong> :</span>
                 <div class="copy-field lg">
                   <span class="mono" id="wz-url">—</span>
-                  <button type="button" class="copy-btn" id="wz-copy">Copier</button>
+                  <button type="button" class="copy-btn" id="wz-copy" data-i18n="common.copy">Copier</button>
                 </div>
               </div>
             </li>
-            <li><span class="num">3</span><span>Largeur <span class="mono" id="wz-w"></span>, hauteur <span class="mono" id="wz-h"></span>, puis valide.</span></li>
+            <li><span class="num">3</span><span data-i18n-html="wizard.obs.step3">Largeur <span class="mono" id="wz-w"></span>, hauteur <span class="mono" id="wz-h"></span>, puis valide.</span></li>
           </ol>
           <div class="obs-wait" role="status" id="wz-obs">
             <span class="dot"></span>
@@ -425,14 +427,14 @@
 
         <section class="wizard-step narrow-640" data-step="3" data-mode="hud" hidden>
           <div class="step-head">
-            <span class="eyebrow accent">Étape 3 sur 4</span>
-            <h2>L'affichage tête haute</h2>
-            <p class="lead">L'overlay s'affiche directement par-dessus Wakfu, en haut à droite de ton écran principal. Voici comment t'en servir.</p>
+            <span class="eyebrow accent" data-i18n="wizard.step3">Étape 3 sur 4</span>
+            <h2 data-i18n="hud.title">L'affichage tête haute</h2>
+            <p class="lead" data-i18n="wizard.hud.lead">L'overlay s'affiche directement par-dessus Wakfu, en haut à droite de ton écran principal. Voici comment t'en servir.</p>
           </div>
           <div class="hud-activate">
             <div class="switch-row">
               <button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-wz-ingame" id="wz-ingame"><span></span></button>
-              <span id="lbl-wz-ingame">Affichage tête haute activé</span>
+              <span id="lbl-wz-ingame" data-i18n="wizard.hud.enabled">Affichage tête haute activé</span>
             </div>
             <p class="error" id="wz-ingame-error"></p>
           </div>
@@ -441,24 +443,24 @@
 
         <section class="wizard-step narrow-560" data-step="4" hidden>
           <div class="step-head">
-            <span class="eyebrow accent">Étape 4 sur 4</span>
-            <h2>Vérifie que tout s'affiche</h2>
+            <span class="eyebrow accent" data-i18n="wizard.step4">Étape 4 sur 4</span>
+            <h2 data-i18n="wizard.test.title">Vérifie que tout s'affiche</h2>
             <p class="lead" id="wz-test-lead"></p>
           </div>
           <button type="button" class="btn test-big" id="wz-test">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
-            <span>Envoyer un sort de test</span>
+            <span data-i18n="wizard.test">Envoyer un sort de test</span>
           </button>
           <ul class="checks" id="wz-checks"></ul>
         </section>
 
         <div class="wizard-nav">
-          <button type="button" class="btn ghost md" id="wz-back">Retour</button>
+          <button type="button" class="btn ghost md" id="wz-back" data-i18n="common.back">Retour</button>
           <button type="button" class="btn primary md" id="wz-next">
-            <span>Continuer</span>
+            <span data-i18n="common.continue">Continuer</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
           </button>
-          <button type="button" class="btn primary md" id="wz-finish" hidden>Terminer</button>
+          <button type="button" class="btn primary md" id="wz-finish" hidden data-i18n="common.finish">Terminer</button>
         </div>
       </div>
     </div>
@@ -468,16 +470,16 @@
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="hud-tuto-title">
         <div class="modal-head">
           <div class="step-head">
-            <span class="eyebrow accent">Tuto</span>
-            <h2 id="hud-tuto-title">L'affichage tête haute</h2>
+            <span class="eyebrow accent" data-i18n="display.tuto">Tuto</span>
+            <h2 id="hud-tuto-title" data-i18n="hud.title">L'affichage tête haute</h2>
           </div>
-          <button type="button" class="icon-btn" id="hud-tuto-close" aria-label="Fermer">
+          <button type="button" class="icon-btn" id="hud-tuto-close" aria-label="Fermer" data-i18n-aria-label="common.close">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
         <div id="modal-hud-tuto"></div>
         <div class="modal-foot">
-          <button type="button" class="btn primary md" id="hud-tuto-ok">C'est compris</button>
+          <button type="button" class="btn primary md" id="hud-tuto-ok" data-i18n="hud.ok">C'est compris</button>
         </div>
       </div>
     </div>
@@ -485,7 +487,7 @@
     <template id="hud-tuto-tpl">
       <div class="hud-tuto">
         <div class="tuto-scene" aria-hidden="true">
-          <span class="tuto-zone">Ton écran de jeu</span>
+          <span class="tuto-zone" data-i18n="hud.scene">Ton écran de jeu</span>
           <div class="tuto-hud">
             <div class="pv-overlay tuto-overlay" data-orientation="horizontal">
               <div class="pv-lead-wrap">
@@ -493,7 +495,7 @@
                 <div class="pv-damage">
                   <div class="td-frame"></div>
                   <div class="td-fill"></div>
-                  <div class="td-body"><span class="td-tag">Tour</span><span class="td-value">87 412</span></div>
+                  <div class="td-body"><span class="td-tag" data-i18n="overlay.turn">Tour</span><span class="td-value">87 412</span></div>
                 </div>
                 <div class="pv-support">
                   <div class="sp sp-heal"><div class="sp-frame"></div><div class="sp-fill"></div><div class="sp-body"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7-4.4-9.5-8.5C.5 9 2.5 5 6.5 5c2.2 0 3.6 1.2 5.5 3.2C13.9 6.2 15.3 5 17.5 5c4 0 6 4 4 7.5C19 16.6 12 21 12 21z"/></svg><span class="sp-value">12,4 k</span></div></div>
@@ -504,20 +506,20 @@
             </div>
             <div class="tuto-bar">
               <span class="tuto-handle" data-part="1"><span></span><span></span><span></span><span></span><span></span><span></span><b class="tuto-pin">1</b></span>
-              <span class="tuto-modes" data-part="2"><span class="on">Tour</span><span>Combat</span><b class="tuto-pin">2</b></span>
-              <span class="tuto-recap" data-part="3"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v-4"/><path d="M12 15V7"/><path d="M17 15v-6"/></svg>Récap<b class="tuto-pin">3</b></span>
+              <span class="tuto-modes" data-part="2"><span class="on" data-i18n="overlay.turn">Tour</span><span data-i18n="overlay.fight">Combat</span><b class="tuto-pin">2</b></span>
+              <span class="tuto-recap" data-part="3" data-i18n-html="hud.recap"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v-4"/><path d="M12 15V7"/><path d="M17 15v-6"/></svg>Récap<b class="tuto-pin">3</b></span>
             </div>
           </div>
         </div>
         <ol class="big-steps tuto-steps">
-          <li data-part="1"><span class="num">1</span><span><strong>La poignée</strong> : maintiens le clic dessus et fais glisser pour placer l'affichage où tu veux. L'appli retient l'emplacement.</span></li>
-          <li data-part="2"><span class="num">2</span><span><strong>Tour / Combat</strong> : le compteur montre les dégâts du tour, ou le cumul du combat pour chaque héros. À côté, en rose et en vert, les soins et l'armure qu'il a donnés.</span></li>
-          <li data-part="3"><span class="num">3</span><span><strong>Récap</strong> : ouvre le récap des combats (dégâts, soins, meilleur tour…).</span></li>
+          <li data-part="1"><span class="num">1</span><span data-i18n-html="hud.step1"><strong>La poignée</strong> : maintiens le clic dessus et fais glisser pour placer l'affichage où tu veux. L'appli retient l'emplacement.</span></li>
+          <li data-part="2"><span class="num">2</span><span data-i18n-html="hud.step2"><strong>Tour / Combat</strong> : le compteur montre les dégâts du tour, ou le cumul du combat pour chaque héros. À côté, en rose et en vert, les soins et l'armure qu'il a donnés.</span></li>
+          <li data-part="3"><span class="num">3</span><span data-i18n-html="hud.step3"><strong>Récap</strong> : ouvre le récap des combats (dégâts, soins, meilleur tour…).</span></li>
         </ol>
         <ul class="tuto-notes">
-          <li>Le reste de la fenêtre laisse passer tes clics vers Wakfu : seule la barre capte la souris.</li>
-          <li>Wakfu doit être en <strong>fenêtré</strong> ou <strong>plein écran fenêtré</strong> : en plein écran exclusif, rien ne peut s'afficher par-dessus.</li>
-          <li>Par défaut, il ne s'affiche que quand Wakfu est au premier plan (réglable dans la page Affichage).</li>
+          <li data-i18n="hud.note1">Le reste de la fenêtre laisse passer tes clics vers Wakfu : seule la barre capte la souris.</li>
+          <li data-i18n-html="hud.note2">Wakfu doit être en <strong>fenêtré</strong> ou <strong>plein écran fenêtré</strong> : en plein écran exclusif, rien ne peut s'afficher par-dessus.</li>
+          <li data-i18n="hud.note3">Par défaut, il ne s'affiche que quand Wakfu est au premier plan (réglable dans la page Affichage).</li>
         </ul>
       </div>
     </template>
@@ -525,8 +527,8 @@
     <div class="toast" role="status" id="toast" hidden>
       <span id="toast-text"></span>
       <div class="toast-actions">
-        <button type="button" class="toast-undo" id="toast-undo" hidden>Annuler</button>
-        <button type="button" class="toast-close" id="toast-close" aria-label="Fermer">
+        <button type="button" class="toast-undo" id="toast-undo" hidden data-i18n="common.undo">Annuler</button>
+        <button type="button" class="toast-close" id="toast-close" aria-label="Fermer" data-i18n-aria-label="common.close">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -534,6 +536,7 @@
   </div>
 
   <input type="color" id="custom-color-input" class="visually-hidden" tabindex="-1" aria-hidden="true">
+  <script src="../i18n/i18n.js"></script>
   <script src="tauri-api.js"></script>
   <script src="settings.js"></script>
 </body>

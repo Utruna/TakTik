@@ -56,7 +56,7 @@ const ALL_VERSIONS = '0.0.0';
 async function render(since) {
   const { version, notes } = await invoke('get_release_notes', { since });
   const all = since === ALL_VERSIONS;
-  document.getElementById('wn-title').textContent = all ? 'Historique des versions' : `Version ${version}`;
+  document.getElementById('wn-title').textContent = all ? t('whatsnew.history') : t('whatsnew.version', { version });
   // Opened by hand: the rest of the changelog is one click away.
   document.getElementById('wn-all').hidden = since !== null;
   // Several versions (skipped updates, or opened by hand): each gets its label.
@@ -65,9 +65,11 @@ async function render(since) {
     ? notes.map((note, i) => [
       i > 0 ? '<hr>' : '',
       labelled ? `<div class="wn-version">v${escapeHtml(note.version)}</div>` : '',
+      // English app, notes not translated yet: said once, above them.
+      note.lang !== I18N.lang && t('whatsnew.frenchOnly') ? `<p class="wn-lang-note">${escapeHtml(t('whatsnew.frenchOnly'))}</p>` : '',
       renderMarkdown(note.markdown),
     ].join('')).join('\n')
-    : '<p>Pas de notes pour cette version.</p>';
+    : `<p>${escapeHtml(t('whatsnew.none'))}</p>`;
   document.getElementById('wn-notes').scrollTop = 0;
 }
 
@@ -76,4 +78,8 @@ document.getElementById('wn-donate').addEventListener('click', () => invoke('ope
 document.getElementById('wn-close').addEventListener('click', () => getCurrentWindow().close());
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') getCurrentWindow().close(); });
 
-render(new URLSearchParams(window.location.search).get('since'));
+// Also what's shown again when the language changes (a different changelog).
+let shown = new URLSearchParams(window.location.search).get('since');
+document.getElementById('wn-all').addEventListener('click', () => { shown = ALL_VERSIONS; });
+I18N.onChange(() => render(shown));
+I18N.ready.then(() => render(shown));

@@ -3,25 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Récap des combats — Taktik</title>
+  <title data-i18n="recap.windowTitle">Récap des combats — Taktik</title>
   <link rel="stylesheet" href="../settings/settings.css">
   <link rel="stylesheet" href="recap.css">
 </head>
 <body>
   <div class="rc">
-    <aside class="rc-side" aria-label="Combats">
+    <aside class="rc-side" aria-label="Combats" data-i18n-aria-label="recap.fights">
       <button type="button" class="rc-farm-entry" id="farm-entry"></button>
-      <span class="cap">Combats de la session</span>
+      <span class="cap" data-i18n="recap.session">Combats de la session</span>
       <div class="rc-search">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="fight-search" class="input sm" placeholder="Chercher un monstre" aria-label="Chercher les combats contre un monstre" spellcheck="false" autocomplete="off"
+        <input type="search" id="fight-search" class="input sm" placeholder="Chercher un monstre" data-i18n-placeholder="recap.search" aria-label="Chercher les combats contre un monstre" data-i18n-aria-label="recap.search.aria" spellcheck="false" autocomplete="off"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fight-suggest">
-        <ul class="rc-suggest" id="fight-suggest" role="listbox" aria-label="Monstres rencontrés" hidden></ul>
+        <ul class="rc-suggest" id="fight-suggest" role="listbox" aria-label="Monstres rencontrés" data-i18n-aria-label="recap.foesMet" hidden></ul>
       </div>
       <ul class="rc-fights" id="fight-list"></ul>
     </aside>
     <main class="rc-main" id="main"></main>
   </div>
+  <script src="../i18n/i18n.js"></script>
   <script src="recap.js"></script>
 </body>
 </html>

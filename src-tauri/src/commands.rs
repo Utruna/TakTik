@@ -148,7 +148,7 @@ pub fn set_logs_dir(app: AppHandle, state: State<AppState>, dir: String) -> Valu
 pub async fn browse_logs_dir(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, ()> {
     let current = state.core.lock_safe().settings.logs_dir();
     let (tx, rx) = oneshot::channel();
-    let mut dialog = app.dialog().file().set_title("Choisir le dossier de logs Wakfu");
+    let mut dialog = app.dialog().file().set_title(crate::i18n::t(&app, "dialog.logsDir"));
     if current.is_dir() {
         dialog = dialog.set_directory(current);
     }
@@ -347,12 +347,25 @@ pub fn delete_saved_fight(state: State<AppState>, saved_id: u64) -> bool {
 /// The farm list's item picker: items whose name holds `query`.
 #[tauri::command]
 pub fn search_items(state: State<AppState>, query: String) -> Vec<Value> {
+    let lang = {
+        let core = state.core.lock_safe();
+        crate::i18n::effective(core.settings.language(), core.settings.game_language())
+    };
     state
         .catalog()
-        .search_items(&query, 12)
+        .search_items(&query, 12, lang)
         .into_iter()
-        .map(|(name, icon_id)| json!({ "name": name, "icon": icon_pack::item_icon_path(icon_id), "iconId": icon_id }))
+        .map(|(name, shown, icon_id)| {
+            json!({ "name": name, "shownName": shown, "icon": icon_pack::item_icon_path(icon_id), "iconId": icon_id })
+        })
         .collect()
+}
+
+/// The spells' and items' names in the app's language, by French name, for
+/// the pages to show (`{ "spells": {…}, "items": {…} }`, empty in French).
+#[tauri::command]
+pub fn get_names(state: State<AppState>, lang: String) -> Value {
+    state.catalog().names_in(&lang)
 }
 
 /// Adds an item to the farm list (or sets its target).
@@ -792,4 +805,29 @@ pub async fn set_ingame_overlay(app: AppHandle, enabled: bool) -> Value {
 pub async fn set_ingame_overlay_only_over_wakfu(app: AppHandle, only: bool) -> Value {
     ingame_window::set_only_over_wakfu(&app, only);
     ingame_window::status(&app)
+}
+
+/// The app's language: what's chosen ("auto" or a code), the game's (as last
+/// seen in the log), the one shown, and those the app speaks.
+#[tauri::command]
+pub fn get_language(state: State<AppState>) -> Value {
+    let core = state.core.lock_safe();
+    let settings = &core.settings;
+    json!({
+        "setting": settings.language(),
+        "game": settings.game_language(),
+        "lang": crate::i18n::effective(settings.language(), settings.game_language()),
+        "languages": crate::i18n::UI_LANGUAGES,
+    })
+}
+
+/// "auto" or one of the languages the app speaks.
+#[tauri::command]
+pub fn set_language(app: AppHandle, state: State<AppState>, language: String) -> Result<(), String> {
+    if language != crate::i18n::AUTO && !crate::i18n::UI_LANGUAGES.contains(&language.as_str()) {
+        return Err(format!("unknown language: {language}"));
+    }
+    state.core.lock_safe().settings.set_language(&language);
+    crate::i18n::apply(&app);
+    Ok(())
 }

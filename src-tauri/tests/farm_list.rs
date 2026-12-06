@@ -66,12 +66,12 @@ fn finds_items_by_name_whatever_the_accents() {
         .map(|(name, id)| (name.to_string(), id))
         .collect();
     let catalog = Catalog::load(|_| true).with_items(items);
-    let names: Vec<&str> = catalog.search_items("epee", 10).into_iter().map(|(name, _)| name).collect();
+    let names: Vec<&str> = catalog.search_items("epee", 10, "fr").into_iter().map(|(name, _, _)| name).collect();
     // Starting with it first.
     assert_eq!(names, ["Épée de Boisaille", "Grande Épée"]);
-    assert_eq!(catalog.search_items("BRULE", 10), [("Chair de Mort-brûlé", 3)]);
-    assert!(catalog.search_items("  ", 10).is_empty());
-    assert_eq!(catalog.search_items("e", 1).len(), 1);
+    assert_eq!(catalog.search_items("BRULE", 10, "fr"), [("Chair de Mort-brûlé", "Chair de Mort-brûlé", 3)]);
+    assert!(catalog.search_items("  ", 10, "fr").is_empty());
+    assert_eq!(catalog.search_items("e", 1, "fr").len(), 1);
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn breaks_a_recipe_down_to_what_is_farmed() {
     // No version with a recipe: nothing to break down.
     assert!(catalog.craft_variants("Bois").is_empty());
     // Items only recipes name can be searched for.
-    assert_eq!(catalog.search_items("sioupere", 5), [("Sioupère-Glou Imparfaite", 73921115)]);
+    assert_eq!(catalog.search_items("sioupere", 5, "fr"), [("Sioupère-Glou Imparfaite", "Sioupère-Glou Imparfaite", 73921115)]);
 
     let lines = |list: &[taktik_lib::catalog::PlanItem]| -> Vec<(String, u64, bool)> {
         list.iter().map(|line| (line.name.clone(), line.quantity, line.owned)).collect()

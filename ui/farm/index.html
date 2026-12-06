@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Suivi du farm — Taktik</title>
+  <title data-i18n="farm.title">Suivi du farm — Taktik</title>
   <link rel="stylesheet" href="../settings/settings.css">
   <link rel="stylesheet" href="farm.css">
 </head>
@@ -11,16 +11,17 @@
   <div class="fm">
     <header class="fm-head">
       <div class="fm-total">
-        <span class="cap">Farm</span>
+        <span class="cap" data-i18n="farm.cap">Farm</span>
         <span class="num" id="fm-pct">0 %</span>
       </div>
-      <button type="button" class="fm-pin" id="fm-pin" aria-pressed="true" title="Toujours au premier plan">
+      <button type="button" class="fm-pin" id="fm-pin" aria-pressed="true" title="Toujours au premier plan" data-i18n-title="farm.pin.on">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76V6h6v4.76l2 3.24H7z"/><path d="M8 3h8"/></svg>
       </button>
     </header>
     <div class="fm-bar" aria-hidden="true"><span id="fm-bar"></span></div>
-    <ul class="fm-grid" id="fm-grid" aria-label="Objets à farmer"></ul>
+    <ul class="fm-grid" id="fm-grid" aria-label="Objets à farmer" data-i18n-aria-label="farm.grid"></ul>
   </div>
+  <script src="../i18n/i18n.js"></script>
   <script src="farm.js"></script>
 </body>
 </html>

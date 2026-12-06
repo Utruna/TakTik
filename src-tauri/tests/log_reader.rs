@@ -35,7 +35,7 @@ fn casts(events: Vec<LogEvent>) -> Vec<CastEvent> {
         .into_iter()
         .filter_map(|e| match e {
             LogEvent::Cast(c) => Some(c),
-            LogEvent::Line(_) => None,
+            _ => None,
         })
         .collect()
 }
@@ -128,9 +128,36 @@ fn emits_every_line_before_its_cast() {
         .map(|e| match e {
             LogEvent::Line(_) => "line",
             LogEvent::Cast(_) => "cast",
+            LogEvent::Language(_) => "language",
         })
         .collect();
-    assert_eq!(kinds, ["line", "line", "cast"]);
+    // The first game message also tells the game's language.
+    assert_eq!(kinds, ["language", "line", "line", "cast"]);
+}
+
+#[test]
+fn tells_the_games_language_and_reads_english_as_french() {
+    let (dir, log) = make_logs_dir("12:00:00,000 [Information (jeu)] Vous avez gagné 5 kamas.
+");
+    let mut reader = WakfuCombatLogReader::new(&dir);
+    // Read off the log's tail at start.
+    let languages = |events: &[LogEvent]| -> Vec<&'static str> {
+        events.iter().filter_map(|e| if let LogEvent::Language(l) = e { Some(*l) } else { None }).collect()
+    };
+    assert_eq!(languages(&reader.scan()), ["fr"]);
+
+    append(&log, b"12:00:01,000 - [Fight Log] Lueur Grenat casts Revitalization.
+");
+    let events = reader.scan();
+    assert_eq!(languages(&events), ["en"]);
+    let cast = casts(events);
+    assert_eq!(cast[0].character_name, "Lueur Grenat");
+    assert_eq!(cast[0].spell_name, "Revitalization");
+
+    // Nothing new: no repeat.
+    append(&log, b"12:00:02,000 - [Fight Log] Lueur Grenat casts Revitalization.
+");
+    assert!(languages(&reader.scan()).is_empty());
 }
 
 #[test]

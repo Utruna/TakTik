@@ -442,3 +442,33 @@ fn counts_the_heals_and_armour_the_player_gives() {
         ]
     );
 }
+
+/// A turn of a real fight with the game in English (2026-12-06), read the way
+/// log_reader hands it over: translated to the French log first.
+#[test]
+fn reads_a_fight_logged_in_english() {
+    use taktik_lib::log_lang::to_french;
+    let lines = [
+        join_in("Tiwabbit", true, "1632033945", 2565),
+        join_in("Wabbits", true, "1632033945", 2566),
+        join_in("Lueur Etherique", false, "1632033945", 19),
+        "15:07:16,553 - [Fight Log] Lueur Etherique casts Rift.".into(),
+        "15:07:17,857 - [Fight Log] Tiwabbit: -994 HP (Earth)".into(),
+        "15:07:17,858 - [Fight Log] Lueur Etherique: 690 Armor".into(),
+        "15:07:17,861 - [Fight Log] Lueur Etherique: 1 AP (Rune generated)".into(),
+        "15:07:20,383 - [Fight Log] Lueur Etherique casts Mirage.".into(),
+        "15:07:21,789 - [Fight Log] Tiwabbit: -1,661 HP  (Air)".into(),
+        "15:07:22,797 - [Fight Log] Lueur Etherique casts Energy Flux. (Critical)".into(),
+        "15:07:24,008 - [Fight Log] Tiwabbit: -3,821 HP  (Fire)".into(),
+        "15:07:25,219 - [Fight Log] Tiwabbit has left the battle!".into(),
+        "15:07:25,422 - [Fight Log] Lueur Etherique casts Downpour. (Critical)".into(),
+        "15:07:26,434 - [Fight Log] Wabbits: -2,661 HP (Water)".into(),
+        "15:07:27,243 - [Fight Log] Lueur Etherique casts Shiny Orbs.".into(),
+        "15:07:28,491 - [Fight Log] Wabbits: -1,845 HP (Light) (Earth)".into(),
+        "15:07:28,493 - [Fight Log] Wabbits: -1,477 HP (Light) (Earth) (Block!)".into(),
+        "15:07:30,109 - [Fight Log] 51 seconds carried over to the next turn.".into(),
+    ];
+    let french: Vec<String> = lines.iter().map(|line| to_french(line, Some("en")).into_owned()).collect();
+    let run = track(&french);
+    assert_eq!(run.ended(), ended(&[("Lueur Etherique", 994 + 1661 + 3821 + 2661 + 1845 + 1477)]));
+}

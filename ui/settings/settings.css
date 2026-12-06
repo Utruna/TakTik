@@ -83,6 +83,8 @@ h2 { margin: 0; font-size: 14px; font-weight: 600; }
   padding: 22px 14px 18px;
   background: var(--bg-deep);
   border-right: 1px solid var(--border-side);
+  /* A short window scrolls the column instead of cutting its bottom off. */
+  overflow-y: auto;
 }
 
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
@@ -145,6 +147,21 @@ h2 { margin: 0; font-size: 14px; font-weight: 600; }
 .link-btn:hover { color: var(--text); }
 .link-btn.accent-link { color: var(--accent); }
 .link-btn.accent-link:hover { color: #7fe3d7; }
+/* The app's language: "Auto" (the game's) or one chosen. */
+/* The app's language, small, at the right of the brand (sidebar and assistant). */
+.lang-pick {
+  position: relative; margin-left: auto; display: flex; align-items: center;
+  color: var(--muted-2);
+}
+.lang-pick svg { position: absolute; left: 7px; pointer-events: none; }
+.lang-select {
+  height: 24px; max-width: 92px; padding: 0 6px 0 23px;
+  border: 1px solid var(--border-side); border-radius: 6px;
+  background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer;
+}
+.lang-select:hover { color: var(--text); border-color: var(--border-strong); }
+.lang-select:focus-visible { outline: none; border-color: var(--accent); }
+.lang-select option { background: var(--bg-well); color: var(--text); }
 .version-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .version-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .version-text .mono { font-size: 12px; }
@@ -472,7 +489,9 @@ legend.field-label { margin-bottom: 8px; }
 .diag-label { font-size: 12px; color: var(--muted); }
 .diag-value { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.obs-grid { display: flex; gap: 18px; min-height: 0; flex-grow: 1; }
+/* Never shorter than its cards: a short window scrolls the page instead of
+   letting them run over the legal note. */
+.obs-grid { display: flex; gap: 18px; flex-shrink: 0; flex-grow: 1; }
 .obs-left { width: 380px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
 .card {
   display: flex; flex-direction: column; gap: 12px;

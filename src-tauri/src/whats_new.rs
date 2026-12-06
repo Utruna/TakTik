@@ -1,6 +1,7 @@
 //! The "Nouveautés" window: after an update, shows what changed since the
 //! version the user last saw. Its text is CHANGELOG.md's own sections (the
-//! same ones the GitHub release notes are cut from), embedded at build time.
+//! same ones the GitHub release notes are cut from), embedded at build time —
+//! or, with the app in English, CHANGELOG.en.md's for the versions it has.
 
 use crate::app_state::LockExt;
 use serde_json::{json, Value};
@@ -10,6 +11,8 @@ use crate::app_state::AppState;
 
 pub const WHATS_NEW_WINDOW: &str = "whatsnew";
 const CHANGELOG: &str = include_str!("../../CHANGELOG.md");
+/// The same in English, for the versions translated so far.
+const CHANGELOG_EN: &str = include_str!("../../CHANGELOG.en.md");
 /// Opened by hand, the window shows this many of the latest versions.
 const MANUAL_VERSION_COUNT: usize = 3;
 
@@ -124,7 +127,7 @@ pub fn show(app: &AppHandle, since: Option<&str>) {
         None => "whatsnew/index.html".to_string(),
     };
     let built = WebviewWindowBuilder::new(app, WHATS_NEW_WINDOW, WebviewUrl::App(page.into()))
-        .title("Nouveautés — Taktik")
+        .title(crate::i18n::t(app, "title.whatsnew"))
         .inner_size(560.0, 600.0)
         .min_inner_size(420.0, 360.0)
         .background_color(tauri::window::Color(0x13, 0x1a, 0x1e, 0xff))
@@ -138,5 +141,26 @@ pub fn show(app: &AppHandle, since: Option<&str>) {
 /// For the window's page: the notes to show.
 pub fn release_notes(app: &AppHandle, since: Option<&str>) -> Value {
     let current = app.package_info().version.to_string();
-    json!({ "version": current, "notes": notes(CHANGELOG, &current, since) })
+    let lang = crate::i18n::current(app);
+    json!({ "version": current, "notes": translated(notes(CHANGELOG, &current, since), lang, CHANGELOG_EN) })
+}
+
+/// Each note in `lang` when that changelog has its version (`"lang"` says
+/// which language it ended up in).
+pub fn translated(notes: Vec<Value>, lang: &str, english: &str) -> Vec<Value> {
+    let english = if lang == "en" { sections(english) } else { Vec::new() };
+    notes
+        .into_iter()
+        .map(|mut note| {
+            let found = english.iter().find(|(version, _)| note["version"] == version.as_str());
+            match found {
+                Some((_, markdown)) => {
+                    note["markdown"] = json!(markdown);
+                    note["lang"] = json!("en");
+                }
+                None => note["lang"] = json!("fr"),
+            }
+            note
+        })
+        .collect()
 }

@@ -9,10 +9,12 @@ pub mod build_import;
 pub mod catalog;
 pub mod farm_list;
 pub mod fight_recap;
+pub mod i18n;
 pub mod icon_pack;
 pub mod commands;
 pub mod ingame_window;
 pub mod loader_page;
+pub mod log_lang;
 pub mod log_reader;
 pub mod matcher;
 pub mod overlay_server;
@@ -69,7 +71,7 @@ pub fn show_settings_window(app: &AppHandle) {
     // view's processes — nearly all of the app's memory — are freed while
     // the app sits in the tray. It's rebuilt from the settings on reopen.
     let built = WebviewWindowBuilder::new(app, SETTINGS_WINDOW, WebviewUrl::App("settings/index.html".into()))
-        .title("Réglages — Taktik")
+        .title(i18n::t(app, "title.settings"))
         .inner_size(980.0, 680.0)
         .min_inner_size(900.0, 620.0)
         .background_color(tauri::window::Color(0x13, 0x1a, 0x1e, 0xff))
@@ -108,7 +110,7 @@ fn open_recap(app: &AppHandle, view: &str) {
     }
     let built = WebviewWindowBuilder::new(app, RECAP_WINDOW, WebviewUrl::App("recap/index.html".into()))
         .initialization_script(format!("window.__RECAP_VIEW__ = {};", serde_json::json!(view)))
-        .title("Récap des combats — Taktik")
+        .title(i18n::t(app, "title.recap"))
         .inner_size(1200.0, 820.0)
         .min_inner_size(960.0, 600.0)
         .background_color(tauri::window::Color(0x13, 0x1a, 0x1e, 0xff))
@@ -129,7 +131,7 @@ pub fn show_farm_window(app: &AppHandle) {
         return;
     }
     let built = WebviewWindowBuilder::new(app, FARM_WINDOW, WebviewUrl::App("farm/index.html".into()))
-        .title("Suivi du farm — Taktik")
+        .title(i18n::t(app, "title.farm"))
         .inner_size(320.0, 380.0)
         .min_inner_size(200.0, 160.0)
         .always_on_top(true)
@@ -149,20 +151,22 @@ fn quit(app: &AppHandle) {
 }
 
 fn create_tray(app: &AppHandle) -> tauri::Result<()> {
-    let ingame = CheckMenuItem::with_id(app, "ingame", "Affichage tête haute", true, false, None::<&str>)?;
+    let lang = i18n::current(app);
+    let ingame = CheckMenuItem::with_id(app, "ingame", i18n::tr(lang, "tray.ingame"), true, false, None::<&str>)?;
     app.manage(IngameMenuItem(ingame.clone()));
+    let item = |id: &str, key: &'static str| {
+        MenuItem::with_id(app, id, i18n::tr(lang, key), true, None::<&str>).map(|item| (key, item))
+    };
+    let open = item("open", "tray.open")?;
+    let recap = item("recap", "tray.recap")?;
+    let updates = item("updates", "tray.updates")?;
+    let whatsnew = item("whatsnew", "tray.whatsnew")?;
+    let quit_item = item("quit", "tray.quit")?;
     let menu = Menu::with_items(
         app,
-        &[
-            &MenuItem::with_id(app, "open", "Ouvrir les réglages", true, None::<&str>)?,
-            &MenuItem::with_id(app, "recap", "Récap des combats", true, None::<&str>)?,
-            &ingame,
-            &MenuItem::with_id(app, "updates", "Vérifier les mises à jour", true, None::<&str>)?,
-            &MenuItem::with_id(app, "whatsnew", "Nouveautés", true, None::<&str>)?,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?,
-        ],
+        &[&open.1, &recap.1, &ingame, &updates.1, &whatsnew.1, &PredefinedMenuItem::separator(app)?, &quit_item.1],
     )?;
+    app.manage(i18n::TrayTexts(vec![open, recap, updates, whatsnew, quit_item]));
     TrayIconBuilder::with_id("main")
         .icon(Image::from_bytes(include_bytes!("../../ui/assets/tray-icon.png"))?)
         .tooltip("Taktik")
@@ -226,9 +230,11 @@ fn setup(app: &AppHandle, launched_at_login: bool) -> Result<(), Box<dyn std::er
             Catalog::load_with_pack(|path| files(path).is_some(), icon_pack::load_spells(pack_dir))
                 .with_items(icon_pack::load_items(pack_dir))
                 .with_crafts(icon_pack::load_crafts(pack_dir))
+                .with_names(icon_pack::load_names(pack_dir))
         }
     };
     let catalog = load_catalog(&pack_dir);
+    log_lang::set_names(catalog.log_names());
     // A newer pack is used as soon as it's in: the catalog is rebuilt from it
     // and what shows icons, items or recipes redraws.
     let installed = {
@@ -236,7 +242,10 @@ fn setup(app: &AppHandle, launched_at_login: bool) -> Result<(), Box<dyn std::er
         let pack_dir = pack_dir.clone();
         move || {
             let Some(state) = handle.try_state::<AppState>() else { return };
-            state.replace_catalog(load_catalog(&pack_dir));
+            let catalog = load_catalog(&pack_dir);
+            log_lang::set_names(catalog.log_names());
+            state.replace_catalog(catalog);
+            let _ = handle.emit("names:changed", ());
             let _ = handle.emit_to(RECAP_WINDOW, "recap:changed", ());
             let _ = handle.emit_to(FARM_WINDOW, "farm:changed", ());
             let _ = handle.emit_to(SETTINGS_WINDOW, "pack:changed", ());
@@ -306,11 +315,8 @@ fn setup(app: &AppHandle, launched_at_login: bool) -> Result<(), Box<dyn std::er
         Err(error) => {
             eprintln!("[main] Overlay server failed to start: {error}");
             app.dialog()
-                .message(format!(
-                    "Impossible de démarrer le serveur overlay sur le port {port} ({error}).\n\
-                     Change le port dans les réglages, panneau Diagnostic."
-                ))
-                .title("Port de l'overlay indisponible")
+                .message(i18n::t(app, "dialog.port.body").replace("{port}", &port.to_string()).replace("{error}", &error))
+                .title(i18n::t(app, "dialog.port.title"))
                 .kind(MessageDialogKind::Error)
                 .show(|_| {});
             state.core.lock_safe().overlay_error = Some(error);
@@ -438,6 +444,9 @@ pub fn run() {
             commands::get_pack_status,
             commands::open_build_link,
             commands::open_donate_link,
+            commands::get_language,
+            commands::set_language,
+            commands::get_names,
             commands::get_farm,
             commands::show_farm,
             commands::show_farm_list,

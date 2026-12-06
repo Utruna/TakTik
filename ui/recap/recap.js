@@ -7,22 +7,27 @@
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 
-const CLASS_LABELS = new Map([
-  ['feca', 'Féca'], ['osamodas', 'Osamodas'], ['enutrof', 'Enutrof'], ['sram', 'Sram'],
-  ['xelor', 'Xélor'], ['ecaflip', 'Ecaflip'], ['eniripsa', 'Eniripsa'], ['iop', 'Iop'],
-  ['cra', 'Cra'], ['sadida', 'Sadida'], ['sacrieur', 'Sacrieur'], ['pandawa', 'Pandawa'],
-  ['roublard', 'Roublard'], ['zobal', 'Zobal'], ['ouginak', 'Ouginak'], ['steamer', 'Steamer'],
-  ['eliotrope', 'Eliotrope'], ['huppermage', 'Huppermage'], ['bellaphone', 'Bellaphone'],
-]);
+const CLASS_SLUGS = [
+  'feca', 'osamodas', 'enutrof', 'sram', 'xelor', 'ecaflip', 'eniripsa', 'iop', 'cra', 'sadida',
+  'sacrieur', 'pandawa', 'roublard', 'zobal', 'ouginak', 'steamer', 'eliotrope', 'huppermage', 'bellaphone',
+];
+const classLabel = (slug) => (CLASS_SLUGS.includes(slug) ? t(`class.${slug}`) : undefined);
+// The record names elements in French (src-tauri/src/fight_recap.rs ELEMENTS).
 const ELEMENT_COLORS = {
   Feu: '#f97316', Eau: '#38bdf8', Terre: '#b08850', Air: '#a3e635', Neutre: '#9ca3af', Lumière: '#fde68a', Stasis: '#a78bfa',
 };
+const ELEMENT_KEYS = { Feu: 'fire', Eau: 'water', Terre: 'earth', Air: 'air', Neutre: 'neutral', Lumière: 'light', Stasis: 'stasis' };
+const elementName = (name) => (ELEMENT_KEYS[name] ? t(`element.${ELEMENT_KEYS[name]}`) : name);
+/** What a heal, armour or damage no spell explains is labelled with: a spell's name, or one of these. */
+const LABEL_KEYS = { Autres: 'recap.others', Armure: 'recap.label.armor', Soins: 'recap.label.heal', 'Vol de vie': 'recap.label.lifesteal' };
+const labelName = (label) => (LABEL_KEYS[label] ? t(LABEL_KEYS[label]) : I18N.spell(label));
 const TABS = [
-  { key: 'dmg', label: 'Dégâts', dot: '#e8eef0' },
-  { key: 'heal', label: 'Soins', dot: '#ff5c8a' },
-  { key: 'armor', label: 'Armure', dot: '#34d27b' },
-  { key: 'taken', label: 'Subis', dot: '#8fa1a9' },
+  { key: 'dmg', dot: '#e8eef0' },
+  { key: 'heal', dot: '#ff5c8a' },
+  { key: 'armor', dot: '#34d27b' },
+  { key: 'taken', dot: '#8fa1a9' },
 ];
+const tabLabel = (key) => t(`recap.tab.${key}`);
 const OTHER_PLAYER_COLOR = '#6f8089';
 // The settings page's hero palette (ui/settings/settings.js PALETTE).
 const UNTRACKED_PALETTE = ['#4a90e2', '#43d1c1', '#22c55e', '#facc15', '#f2994a', '#e53935', '#d946ef', '#9b8cff']
@@ -85,14 +90,14 @@ function h(tag, attrs = {}, ...children) {
   return node;
 }
 
-const fmt = (n) => Math.round(n).toLocaleString('fr-FR');
-const pct = (x) => `${Math.round(x)} %`;
+const fmt = (n) => I18N.number(Math.round(n));
+const pct = (x) => t('common.percent', { n: Math.round(x) });
 const sum = (list, f = (x) => x) => list.reduce((a, x) => a + f(x), 0);
-const time = (ms) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const time = (ms) => new Date(ms).toLocaleTimeString(I18N.locale, { hour: '2-digit', minute: '2-digit' });
 /** The time, with the day when it isn't today ("12/10 21:04"). */
 function when(ms) {
   const today = new Date().toDateString() === new Date(ms).toDateString();
-  return today ? time(ms) : `${new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} ${time(ms)}`;
+  return today ? time(ms) : `${new Date(ms).toLocaleDateString(I18N.locale, { day: '2-digit', month: '2-digit' })} ${time(ms)}`;
 }
 const rgb = (color) => (color ? `rgb(${color.r}, ${color.g}, ${color.b})` : OTHER_PLAYER_COLOR);
 const rgba = (color, alpha) => (color ? `rgba(${color.r}, ${color.g}, ${color.b}, ${alpha})` : `rgba(111, 128, 137, ${alpha})`);
@@ -130,7 +135,7 @@ const CROWN = () => {
   svg.setAttribute('height', '20');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('fill', 'currentColor');
-  svg.setAttribute('aria-label', 'Premier');
+  svg.setAttribute('aria-label', t('recap.first'));
   svg.innerHTML = '<path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 11H5z"></path>';
   return svg;
 };
@@ -183,21 +188,22 @@ const CHEVRON = () => {
 
 // Three measures have spells behind them: damage ('dmg'), heals ('heal') and
 // armour given ('armor'). Damage taken doesn't: its tab shows the damage detail.
+// Their texts are keys of ui/i18n/texts.json.
 const MODES = {
   dmg: {
-    lines: 'hits', others: 'others', outside: null, units: 'coups', none: 'Aucun dégât',
-    best: 'Meilleur tour', bestOfFight: 'Meilleur tour du combat', spells: 'Sorts du combat',
-    noTurn: 'Aucun tour joué.', noSpell: 'Aucun dégât.', curve: 'Dégâts',
+    lines: 'hits', others: 'others', outside: null, units: 'recap.dmg.units', none: 'recap.dmg.none',
+    best: 'recap.bestTurn', bestOfFight: 'recap.dmg.bestOfFight', spells: 'recap.dmg.spells',
+    noTurn: 'recap.dmg.noTurn', noSpell: 'recap.dmg.noSpell', curve: 'recap.tab.dmg',
   },
   heal: {
-    lines: 'heals', others: 'healOthers', outside: 'healOutside', units: 'soins', none: 'Aucun soin',
-    best: 'Meilleur tour de soins', bestOfFight: 'Meilleur tour de soins', spells: 'Soins du combat',
-    noTurn: 'Aucun soin pendant ses tours.', noSpell: 'Aucun soin.', targets: 'Cibles soignées', kind: 'sorts de soin', curve: 'Soins',
+    lines: 'heals', others: 'healOthers', outside: 'healOutside', units: 'recap.heal.units', none: 'recap.heal.none',
+    best: 'recap.heal.best', bestOfFight: 'recap.heal.best', spells: 'recap.heal.spells',
+    noTurn: 'recap.heal.noTurn', noSpell: 'recap.heal.noSpell', targets: 'recap.heal.targets', kind: 'recap.heal.kind', curve: 'recap.tab.heal',
   },
   armor: {
-    lines: 'shields', others: 'shieldOthers', outside: 'shieldOutside', units: 'armures', none: 'Aucune armure',
-    best: 'Meilleur tour d\'armure', bestOfFight: 'Meilleur tour d\'armure', spells: 'Armure du combat',
-    noTurn: 'Aucune armure donnée pendant ses tours.', noSpell: 'Aucune armure donnée.', targets: 'Cibles protégées', kind: 'sorts d\'armure', curve: 'Armure',
+    lines: 'shields', others: 'shieldOthers', outside: 'shieldOutside', units: 'recap.armor.units', none: 'recap.armor.none',
+    best: 'recap.armor.best', bestOfFight: 'recap.armor.best', spells: 'recap.armor.spells',
+    noTurn: 'recap.armor.noTurn', noSpell: 'recap.armor.noSpell', targets: 'recap.armor.targets', kind: 'recap.armor.kind', curve: 'recap.tab.armor',
   },
 };
 
@@ -236,7 +242,7 @@ function measureOf(fighter, mode) {
     // Every spell cast for damage, the ones that did none (buffs, summons…)
     // last; only the ones that gave some for heals and armour.
     spellRows: [...bySpell.values()].filter((r) => mode === 'dmg' || r.total > 0)
-      .sort((a, b) => b.total - a.total || b.casts - a.casts || a.name.localeCompare(b.name, 'fr')),
+      .sort((a, b) => b.total - a.total || b.casts - a.casts || I18N.spell(a.name).localeCompare(I18N.spell(b.name), I18N.locale)),
     others,
     othersTotal: sum(others, (o) => o.amount),
   };
@@ -291,9 +297,9 @@ function tipOf(tile, mode) {
   const m = MODES[mode];
   if (tile.others) {
     return {
-      name: 'Autres (non rattachés à un sort)',
+      name: t('recap.othersLong'),
       total: fmt(sum(tile.others, (o) => o.amount)),
-      line: tile.others.map((o) => `${o.label} ${fmt(o.amount)}`).join(' · '),
+      line: tile.others.map((o) => `${labelName(o.label)} ${fmt(o.amount)}`).join(' · '),
     };
   }
   const { spell } = tile;
@@ -301,13 +307,13 @@ function tipOf(tile, mode) {
   const elements = [...new Set(lines.map((x) => x.element).filter(Boolean))];
   const targets = [...new Set(lines.map((x) => x.target))];
   const parts = [];
-  if (lines.length > 1) parts.push(`${lines.length} ${m.units} : ${lines.map((x) => fmt(x.amount)).join(' + ')}`);
-  if (mode === 'dmg' && elements.length) parts.push(elements.join(', '));
+  if (lines.length > 1) parts.push(t('recap.tip.lines', { n: lines.length, units: t(m.units), list: lines.map((x) => fmt(x.amount)).join(' + ') }));
+  if (mode === 'dmg' && elements.length) parts.push(elements.map(elementName).join(', '));
   if (targets.length) parts.push(targets.join(', '));
   return {
-    name: spell.name + (spell.crit ? ' · critique' : '') + (spell.summon ? ' · invocation' : ''),
+    name: I18N.spell(spell.name) + (spell.crit ? t('recap.tip.crit') : '') + (spell.summon ? t('recap.tip.summon') : ''),
     total: fmt(spellTotal(spell, mode)),
-    line: lines.length ? parts.join(' · ') : m.none,
+    line: lines.length ? parts.join(' · ') : t(m.none),
   };
 }
 
@@ -359,7 +365,7 @@ function renderCurve(team, mode, label) {
   });
   const rounds = Math.max(0, ...series.map((sr) => sr.points.length));
   const at = (sr, i) => sr.points[Math.min(i, sr.points.length - 1)] ?? 0;
-  const group = { name: 'Équipe', color: null, group: true,
+  const group = { name: t('recap.team'), color: null, group: true,
     points: Array.from({ length: rounds }, (_, i) => sum(series, (sr) => at(sr, i))) };
   const lines = series.length > 1 ? [...series, group] : series;
   const top = Math.max(0, ...lines.map((sr) => sr.points.at(-1) ?? 0));
@@ -369,7 +375,7 @@ function renderCurve(team, mode, label) {
   const x = (i) => L + ((W - L - R) * i) / (rounds - 1);
   const y = (v) => T + (H - T - B) * (1 - v / top);
   const svg = svgEl('svg', { class: 'rc-curve-svg', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img',
-    'aria-label': `${label} cumulés par tour` });
+    'aria-label': t('recap.curve.aria', { label }) });
   svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(0), y2: y(0), class: 'rc-curve-axis' }));
   const step = Math.max(1, Math.ceil(rounds / 10));
   for (let i = 0; i < rounds; i += step) {
@@ -381,7 +387,7 @@ function renderCurve(team, mode, label) {
       points: sr.points.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '),
       fill: 'none', stroke, 'stroke-width': sr.group ? 2.5 : 1.8, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
       'stroke-dasharray': sr.group ? '5 4' : 'none', 'vector-effect': 'non-scaling-stroke', opacity: sr.group ? 0.9 : 1,
-    }, svgEl('title', {}, `${sr.name} : ${fmt(sr.points.at(-1))}`)));
+    }, svgEl('title', {}, t('recap.nameValue', { name: sr.name, value: fmt(sr.points.at(-1)) }))));
   }
   // Hover a turn: each line's running total there, and what that turn added.
   const guide = svgEl('line', { y1: T, y2: y(0), class: 'rc-curve-guide', visibility: 'hidden' });
@@ -394,7 +400,7 @@ function renderCurve(team, mode, label) {
     guide.setAttribute('x2', x(i));
     guide.setAttribute('visibility', 'visible');
     tip.replaceChildren(
-      h('div', { class: 'rc-curve-tip-top', text: `Tour ${i + 1}` }),
+      h('div', { class: 'rc-curve-tip-top', text: t('recap.turnN', { n: i + 1 }) }),
       ...[...lines].sort((p, q) => at(q, i) - at(p, i)).map((sr) => {
         const gained = at(sr, i) - (i ? at(sr, i - 1) : 0);
         return h('div', { class: 'rc-curve-tip-row' },
@@ -432,7 +438,7 @@ function renderCurve(team, mode, label) {
   // The slider: goes to a turn; its detail shows in the players' rows. "Meilleur tour" lets go.
   const slider = h('input', {
     type: 'range', class: 'rc-curve-slider', min: 1, max: rounds, step: 1, value: picked === null ? rounds : picked + 1,
-    'aria-label': 'Aller au tour', 'aria-valuetext': picked === null ? 'meilleur tour' : `tour ${picked + 1}`,
+    'aria-label': t('recap.curve.goto'), 'aria-valuetext': picked === null ? t('recap.curve.best') : t('recap.curve.turn', { n: picked + 1 }),
     oninput: () => showTurn(Number(slider.value) - 1),
     onchange: () => {
       state.turn = Number(slider.value);
@@ -442,16 +448,16 @@ function renderCurve(team, mode, label) {
     },
   });
   const reset = picked === null ? null : h('button', {
-    type: 'button', class: 'btn sm', text: 'Meilleur tour',
+    type: 'button', class: 'btn sm', text: t('recap.bestTurn'),
     onclick: () => { state.turn = null; state.hover = 0; render(); },
   });
   settle();
-  return h('section', { class: 'rc-curve', 'aria-label': `Courbe : ${label}` },
+  return h('section', { class: 'rc-curve', 'aria-label': t('recap.curve.section', { label }) },
     h('div', { class: 'rc-sec-head' },
-      h('span', { class: 'cap' }, `${label} cumulés `, h('span', { class: 'cap-note', text: '· par tour' })),
-      h('span', { class: 'cap-note', text: `${fmt(top)} max` })),
+      h('span', { class: 'cap' }, `${t('recap.curve.title', { label })} `, h('span', { class: 'cap-note', text: t('recap.curve.perTurn') })),
+      h('span', { class: 'cap-note', text: t('recap.curve.max', { n: fmt(top) }) })),
     plot,
-    h('div', { class: 'rc-curve-scrub' }, h('span', { class: 'cap-note', text: 'Tour' }), slider, reset),
+    h('div', { class: 'rc-curve-scrub' }, h('span', { class: 'cap-note', text: t('recap.turn') }), slider, reset),
     h('div', { class: 'rc-legend' }, lines.map((sr) => h('span', {},
       h('span', { class: 'rc-swatch', style: { background: sr.group ? '#e8eef0' : rgb(sr.color) } }),
       `${sr.name} ${fmt(sr.points.at(-1))}`))));
@@ -484,11 +490,11 @@ function renderFarmEntry() {
   entry.onclick = () => { state.view = 'farm'; render(); };
   entry.replaceChildren(
     h('span', { class: 'rc-farm-entry-top' },
-      h('span', { class: 'rc-farm-entry-title', text: 'Liste de farm' }),
+      h('span', { class: 'rc-farm-entry-title', text: t('nav.farm') }),
       items.length ? h('span', { class: 'num', text: pct(completion * 100) }) : null),
     items.length
       ? h('span', { class: 'rc-farm-track' }, h('span', { style: { width: `${completion * 100}%` } }))
-      : h('span', { class: 'rc-fight-meta', text: 'Choisis des objets à farmer' }));
+      : h('span', { class: 'rc-fight-meta', text: t('recap.farm.entryEmpty') }));
 }
 
 function renderSide() {
@@ -496,21 +502,21 @@ function renderSide() {
   const list = document.getElementById('fight-list');
   list.replaceChildren();
   if (!state.fights.length) {
-    list.append(h('li', {}, h('p', { class: 'rc-side-empty', text: 'Aucun combat enregistré pour l\'instant.' })));
+    list.append(h('li', {}, h('p', { class: 'rc-side-empty', text: t('recap.noFights') })));
     return;
   }
   const fights = visibleFights();
   if (!fights.length) {
-    list.append(h('li', {}, h('p', { class: 'rc-side-empty', text: `Aucun combat contre « ${state.search.trim()} ».` })));
+    list.append(h('li', {}, h('p', { class: 'rc-side-empty', text: t('recap.noMatch', { name: state.search.trim() }) })));
     return;
   }
   for (const fight of fights) {
     if (typeof fight.id === 'string' && fight === fights.find((f) => typeof f.id === 'string')) {
-      list.append(h('li', { class: 'rc-fights-cap' }, h('span', { class: 'cap', text: 'Sauvegardés' })));
+      list.append(h('li', { class: 'rc-fights-cap' }, h('span', { class: 'cap', text: t('recap.savedCap') })));
     }
     const team = sum(fight.fighters, (f) => statsOf(f).dmg);
     const { start, end } = fightTimes(fight);
-    const title = fight.foes[0] || (fight.live ? 'Combat en cours' : 'Combat');
+    const title = fight.foes[0] || (fight.live ? t('recap.fightLive') : t('recap.fight'));
     const match = matchingFoe(fight);
     const armed = state.armed === fight.id;
     list.append(h('li', {}, h('button', {
@@ -521,22 +527,22 @@ function renderSide() {
     },
     h('span', { class: 'rc-fight-top' },
       h('span', { class: 'rc-fight-foe' }, ...(match === fight.foes[0] ? highlighted(title) : [title])),
-      fight.live ? h('span', { class: 'rc-live', text: 'EN DIRECT' })
-        : fight.isNew ? h('span', { class: 'rc-dot-new', 'aria-label': 'nouveau' })
-          : fight.saved ? h('span', { class: 'rc-saved-mark', title: 'Sauvegardé' }, SAVED()) : null),
+      fight.live ? h('span', { class: 'rc-live', text: t('recap.live') })
+        : fight.isNew ? h('span', { class: 'rc-dot-new', 'aria-label': t('nav.recapNew') })
+          : fight.saved ? h('span', { class: 'rc-saved-mark', title: t('recap.saved') }, SAVED()) : null),
     // Found among the other monsters: says which.
-    match && match !== fight.foes[0] ? h('span', { class: 'rc-fight-match' }, 'avec ', ...highlighted(match)) : null,
+    match && match !== fight.foes[0] ? h('span', { class: 'rc-fight-match' }, t('recap.with'), ...highlighted(match)) : null,
     h('span', { class: 'rc-fight-meta' },
-      `${when(start)} · ${fight.live ? 'en cours' : duration(end - start, true)} · `,
+      `${when(start)} · ${fight.live ? t('recap.ongoing') : duration(end - start, true)} · `,
       h('span', { class: 'num', text: fmt(team) }))),
     // The fight being played can't go.
     fight.live ? null : h('button', {
       type: 'button',
       class: `rc-del${armed ? ' armed' : ''}`,
-      title: armed ? 'Cliquer encore pour supprimer' : 'Supprimer ce combat',
-      'aria-label': armed ? `Confirmer la suppression du combat contre ${title}` : `Supprimer le combat contre ${title}`,
+      title: armed ? t('recap.del.confirmTitle') : t('recap.del.title'),
+      'aria-label': armed ? t('recap.del.confirmAria', { name: title }) : t('recap.del.aria', { name: title }),
       onclick: () => (armed ? deleteFight(fight.id) : armDelete(fight.id)),
-    }, TRASH(), armed ? 'Supprimer ?' : null)));
+    }, TRASH(), armed ? t('recap.del.armed') : null)));
   }
 }
 
@@ -550,8 +556,8 @@ function renderMain() {
   const fight = state.fights.find((f) => f.id === state.fightId);
   if (!fight) {
     main.append(h('div', { class: 'rc-empty' },
-      h('strong', { text: 'Pas encore de combat' }),
-      h('span', { text: 'Lance un combat avec un de tes héros : le récap se remplit tout seul, tour après tour.' })));
+      h('strong', { text: t('recap.empty.title') }),
+      h('span', { text: t('recap.empty.text') })));
     return;
   }
 
@@ -573,37 +579,37 @@ function renderMain() {
   // The group's turns (rounds), not every fighter's: monsters play too.
   const rounds = Math.max(0, ...team.map((x) => x.stats.turnCount));
   const meta = fight.live
-    ? [`Commencé à ${time(start)} · ${duration(end - start)} écoulées · ${rounds} tours joués`]
-    : [`${when(start)} → ${time(end)} · ${duration(end - start)} · ${rounds} tours`];
+    ? [tn('recap.meta.live', rounds, { time: time(start), duration: duration(end - start) })]
+    : [tn('recap.meta.done', rounds, { start: when(start), end: time(end), duration: duration(end - start) })];
   if (fight.victory) {
-    meta.push(' · ', h('span', { class: 'rc-victory', title: 'Déduit du butin ramassé ou de l\'XP gagnée en fin de combat', text: 'Victoire' }),
-      ' ', h('span', { class: 'rc-deduced', text: '(déduit)' }));
+    meta.push(' · ', h('span', { class: 'rc-victory', title: t('recap.victory.title'), text: t('recap.victory') }),
+      ' ', h('span', { class: 'rc-deduced', text: t('recap.deduced') }));
   } else if (!fight.live) {
-    meta.push(' · ', h('span', { class: 'rc-defeat', title: 'Ni butin ni XP en fin de combat', text: 'Défaite' }),
-      ' ', h('span', { class: 'rc-deduced', text: '(déduit)' }));
+    meta.push(' · ', h('span', { class: 'rc-defeat', title: t('recap.defeat.title'), text: t('recap.defeat') }),
+      ' ', h('span', { class: 'rc-deduced', text: t('recap.deduced') }));
   }
   main.append(h('div', { class: 'rc-head' },
     h('div', { class: 'rc-head-text' },
-      h('h1', {}, fight.foes[0] || 'Combat', more.length ? h('span', { class: 'rc-more-foes', text: ` + ${more.join(', ')}` }) : null),
+      h('h1', {}, fight.foes[0] || t('recap.fight'), more.length ? h('span', { class: 'rc-more-foes', text: ` + ${more.join(', ')}` }) : null),
       state.saveError ? h('p', { class: 'error', role: 'alert', text: state.saveError }) : null,
       h('span', { class: 'rc-head-meta' }, ...meta)),
     h('div', { class: 'rc-head-total' },
-      h('span', { class: 'cap', text: `${tab.label} de l'équipe${canTarget && state.target ? ` · ${state.target}` : ''}` }),
+      h('span', { class: 'cap', text: `${t(`recap.teamTotal.${tab.key}`)}${canTarget && state.target ? ` · ${state.target}` : ''}` }),
       h('span', { class: 'num', text: fmt(teamTotal) }))));
 
   // Tabs and, always at the far right, the save button.
   main.append(h('div', { class: 'rc-bar' },
-    h('div', { class: 'segmented rc-tabs', role: 'tablist', 'aria-label': 'Mesure' },
-      TABS.map((t) => h('button', {
-        type: 'button', role: 'tab', 'aria-selected': String(t.key === state.tab),
-        onclick: () => { state.tab = t.key; render(); },
-      }, h('span', { class: 'rc-tab-dot', style: { background: t.dot } }), t.label))),
+    h('div', { class: 'segmented rc-tabs', role: 'tablist', 'aria-label': t('recap.measure') },
+      TABS.map((x) => h('button', {
+        type: 'button', role: 'tab', 'aria-selected': String(x.key === state.tab),
+        onclick: () => { state.tab = x.key; render(); },
+      }, h('span', { class: 'rc-tab-dot', style: { background: x.dot } }), tabLabel(x.key)))),
     h('div', { class: 'rc-bar-end' }, targetPicker(fight, canTarget), saveButton(fight))));
 
   // Running total, turn after turn.
   const mode = modeOf(tab);
   if (tab.key !== 'taken') {
-    const curve = renderCurve(team, mode, MODES[mode].curve);
+    const curve = renderCurve(team, mode, t(MODES[mode].curve));
     if (curve) main.append(curve);
   }
 
@@ -622,7 +628,7 @@ function renderMain() {
       main.append(h('button', {
         type: 'button',
         class: 'rc-moment',
-        'aria-label': `Meilleur tour du combat : voir le détail de ${best.fighter.name}`,
+        'aria-label': t('recap.moment.aria', { name: best.fighter.name }),
         onclick: () => {
           state.open = best.fighter.name;
           state.hover = 0;
@@ -631,11 +637,11 @@ function renderMain() {
         },
       },
         h('div', { class: 'rc-moment-text' },
-          h('span', { class: 'cap', text: MODES[mode].bestOfFight }),
-          h('span', { text: `${best.fighter.name} · tour ${turn.number}` }),
+          h('span', { class: 'cap', text: t(MODES[mode].bestOfFight) }),
+          h('span', { text: t('recap.moment.who', { name: best.fighter.name, n: turn.number }) }),
           h('span', { class: 'num', style: { color: rgb(color) }, text: fmt(turn.total) })),
         h('div', { class: 'rc-spells' }, tilesOf(turn.turn, mode).map((tile) => spellTile(tile, color, 40))),
-        h('span', { class: 'rc-moment-hint', text: `Voir le détail de ${best.fighter.name}` })));
+        h('span', { class: 'rc-moment-hint', text: t('recap.moment.hint', { name: best.fighter.name }) })));
     }
   }
 
@@ -654,25 +660,25 @@ function renderLoot(fight) {
   const own = fight.fighters.filter((f) => f.local).map((f) => f.name);
   const pieces = items.reduce((n, item) => n + item.quantity, 0);
   const farmed = new Set(state.farm.items.map((item) => item.name));
-  return h('section', { class: 'rc-loot', 'aria-label': 'Butin du combat' },
+  return h('section', { class: 'rc-loot', 'aria-label': t('recap.loot.aria') },
     h('div', { class: 'rc-loot-head' },
       h('div', { class: 'rc-loot-title' },
-        h('span', { class: 'cap', text: 'Butin' }),
-        h('span', { class: 'rc-loot-who', text: own.length ? `Ramassé par ${own.join(', ')}` : 'Ramassé par tes comptes' })),
+        h('span', { class: 'cap', text: t('recap.loot') }),
+        h('span', { class: 'rc-loot-who', text: own.length ? t('recap.loot.by', { names: own.join(', ') }) : t('recap.loot.byYou') })),
       h('div', { class: 'rc-loot-sums' },
-        items.length ? h('span', {}, h('span', { class: 'num', text: fmt(pieces) }), pieces > 1 ? ' objets' : ' objet') : null,
+        items.length ? h('span', {}, h('span', { class: 'num', text: fmt(pieces) }), tn('recap.loot.items', pieces)) : null,
         fight.kamas ? h('span', { class: 'rc-loot-kamas' }, h('span', { class: 'num', text: fmt(fight.kamas) }), ' kamas') : null)),
     items.length ? h('ul', { class: 'rc-loot-items' }, items.map((item) => h('li', {}, h('button', {
       type: 'button',
       class: `rc-loot-item${farmed.has(item.name) ? ' farmed' : ''}`,
-      title: `${fmt(item.quantity)} × ${item.name} · ${farmed.has(item.name) ? 'dans ta liste de farm (cliquer pour changer l\'objectif)' : 'cliquer pour le farmer'}`,
+      title: `${fmt(item.quantity)} × ${I18N.item(item.name)} · ${farmed.has(item.name) ? t('recap.loot.inFarm') : t('recap.loot.toFarm')}`,
       onclick: () => pickForFarm(item),
     },
     itemIcon(item),
     h('span', { class: 'rc-loot-qty num', text: `${fmt(item.quantity)}×` }),
-    h('span', { class: 'rc-loot-name', text: item.name }),
-    farmed.has(item.name) ? h('span', { class: 'rc-loot-farm', text: 'Farm' }) : h('span', { class: 'rc-loot-add', 'aria-hidden': 'true', text: '+' }))))) : null,
-    items.length ? h('p', { class: 'rc-loot-hint', text: 'Clique sur un objet pour l\'ajouter à ta liste de farm.' }) : null);
+    h('span', { class: 'rc-loot-name', text: I18N.item(item.name) }),
+    farmed.has(item.name) ? h('span', { class: 'rc-loot-farm', text: t('farm.cap') }) : h('span', { class: 'rc-loot-add', 'aria-hidden': 'true', text: '+' }))))) : null,
+    items.length ? h('p', { class: 'rc-loot-hint', text: t('recap.loot.hint') }) : null);
 }
 
 /** A looted item clicked: the farm list opens with it picked, the quantity to fill. */
@@ -696,13 +702,24 @@ function itemIcon(item, size = 32) {
 // ── Farm list ────────────────────────────────────────────────────────────────
 
 /** The game's rarities, by code (Ankama's public game data). */
-const RARITIES = [
-  { label: 'Commun', color: '#9ca3af' }, { label: 'Inhabituel', color: '#e5e7eb' },
-  { label: 'Rare', color: '#4ade80' }, { label: 'Mythique', color: '#fb923c' },
-  { label: 'Légendaire', color: '#facc15' }, { label: 'Relique', color: '#c084fc' },
-  { label: 'Souvenir', color: '#38bdf8' }, { label: 'Épique', color: '#f472b6' },
-];
-const rarityOf = (code) => RARITIES[code] || { label: `Rareté ${code}`, color: '#9ca3af' };
+const RARITY_COLORS = ['#9ca3af', '#e5e7eb', '#4ade80', '#fb923c', '#facc15', '#c084fc', '#38bdf8', '#f472b6'];
+/** Their French names, as the app stores them (src-tauri/src/catalog.rs RARITIES). */
+const RARITY_FR = ['Commun', 'Inhabituel', 'Rare', 'Mythique', 'Légendaire', 'Relique', 'Souvenir', 'Épique'];
+const rarityOf = (code) => (RARITY_COLORS[code]
+  ? { label: t(`rarity.${code}`), color: RARITY_COLORS[code] }
+  : { label: t('rarity.unknown', { code }), color: '#9ca3af' });
+/** A rarity the app named in French, in the app's language. */
+const rarityNamed = (fr) => (RARITY_FR.includes(fr) ? t(`rarity.${RARITY_FR.indexOf(fr)}`) : fr);
+/** An item to craft as the list shows it: "2 × Item (Légendaire)". */
+function goalLabel(goal) {
+  if (!goal.name) return goal.label;
+  return `${goal.quantity > 1 ? `${goal.quantity} × ` : ''}${I18N.item(goal.name)} (${rarityOf(goal.rarity).label})`;
+}
+/** The items to craft an item of the list is farmed for. */
+function sourcesOf(item) {
+  const goals = (item.goalIds || []).map((id) => (state.farm.goals || []).find((goal) => goal.id === id)).filter(Boolean);
+  return goals.length ? goals.map(goalLabel) : item.sources || [];
+}
 
 /**
  * The item picker: suggestions and the one highlighted, the item chosen and,
@@ -721,20 +738,20 @@ function renderFarm(main) {
   const done = items.filter((item) => item.have >= item.target).length;
   main.append(h('div', { class: 'rc-head' },
     h('div', { class: 'rc-head-text' },
-      h('h1', { text: 'Liste de farm' }),
+      h('h1', { text: t('nav.farm') }),
       state.farmError ? h('p', { class: 'error', role: 'alert', text: state.farmError }) : null,
-      state.farm.writeError ? h('p', { class: 'error', role: 'alert', text: state.farm.writeError }) : null,
+      state.farm.writeError ? h('p', { class: 'error', role: 'alert', text: I18N.error(state.farm.writeError) }) : null,
       h('span', { class: 'rc-head-meta', text: items.length
-        ? `${items.length} objet${items.length > 1 ? 's' : ''} · ${done} terminé${done > 1 ? 's' : ''} · compté à chaque objet ramassé, en combat ou en récolte`
-        : 'Ajoute les objets que tu veux farmer : chaque objet ramassé fait avancer la liste.' })),
+        ? `${tn('recap.farm.count', items.length)} · ${tn('recap.farm.doneCount', done)} · ${t('recap.farm.counted')}`
+        : t('recap.farm.lead') })),
     h('div', { class: 'rc-farm-head-end' },
       items.length ? h('div', { class: 'rc-head-total' },
-        h('span', { class: 'cap', text: 'Complétion' }),
+        h('span', { class: 'cap', text: t('recap.farm.completion') }),
         h('span', { class: 'num', style: { color: completion >= 1 ? 'var(--accent)' : undefined }, text: pct(completion * 100) })) : null,
       h('button', {
-        type: 'button', class: 'btn sm', title: 'Une petite fenêtre au premier plan, à garder à côté du jeu',
+        type: 'button', class: 'btn sm', title: t('recap.farm.tracker.title'),
         onclick: () => invoke('show_farm'),
-      }, 'Ouvrir le suivi'))));
+      }, t('recap.farm.tracker')))));
 
   if (items.length) {
     main.append(h('div', { class: 'rc-farm-total' }, h('span', { style: { width: `${completion * 100}%` } })));
@@ -742,10 +759,10 @@ function renderFarm(main) {
 
   // Adding an item.
   const input = h('input', {
-    type: 'search', class: 'input sm', id: 'farm-item', placeholder: 'Chercher un objet (ex. Chair de Mort-brûlé)',
-    'aria-label': 'Objet à ajouter', spellcheck: 'false', autocomplete: 'off',
+    type: 'search', class: 'input sm', id: 'farm-item', placeholder: t('recap.farm.search'),
+    'aria-label': t('recap.farm.itemAria'), spellcheck: 'false', autocomplete: 'off',
     role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': String(farmPick.results.length > 0), 'aria-controls': 'farm-suggest',
-    value: farmPick.chosen?.name ?? farmPick.query,
+    value: farmPick.chosen ? shownName(farmPick.chosen) : farmPick.query,
     oninput: (e) => {
       if (farmPick.chosen) Object.assign(farmPick, { chosen: null, variants: [], variantId: null, plan: { items: [], steps: [] }, owned: new Set() });
       drawRecipe();
@@ -763,8 +780,8 @@ function renderFarm(main) {
     },
   });
   const quantity = h('input', {
-    type: 'number', class: 'input sm rc-farm-qty', id: 'farm-target', min: '1', step: '1', placeholder: 'Qté',
-    'aria-label': 'Quantité visée', value: farmPick.target,
+    type: 'number', class: 'input sm rc-farm-qty', id: 'farm-target', min: '1', step: '1', placeholder: t('recap.farm.qty'),
+    'aria-label': t('recap.farm.qtyAria'), value: farmPick.target,
     oninput: (e) => { farmPick.target = e.target.value; if (pickedVariant()?.craftable) refreshPlan(); },
     onkeydown: (e) => {
       if (e.key !== 'Enter') return;
@@ -774,12 +791,12 @@ function renderFarm(main) {
     },
   });
   main.append(h('div', { class: 'rc-farm-add' },
-    h('div', { class: 'rc-farm-pick' }, input, h('ul', { class: 'rc-suggest', id: 'farm-suggest', role: 'listbox', 'aria-label': 'Objets', hidden: true })),
+    h('div', { class: 'rc-farm-pick' }, input, h('ul', { class: 'rc-suggest', id: 'farm-suggest', role: 'listbox', 'aria-label': t('recap.farm.items'), hidden: true })),
     quantity,
     h('button', {
       type: 'button', class: 'btn sm primary', id: 'farm-add-item',
       onclick: () => (pickedVariant()?.craftable ? addRecipe() : addFarmItem()),
-    }, 'Ajouter')));
+    }, t('common.add'))));
   main.append(h('div', { id: 'farm-recipe' }));
   drawSuggest();
   drawRecipe();
@@ -794,9 +811,9 @@ function renderFarm(main) {
   const alone = items.filter((item) => !item.goalIds?.length && !item.build);
   if (goals.length || alone.length || builds.length) {
     main.append(h('section', { class: 'rc-drop-zone rc-outside', 'data-drop-build': '' },
-      goals.length || builds.length ? h('span', { class: 'cap', text: builds.length ? 'Hors build · à crafter' : 'À crafter' }) : null,
+      goals.length || builds.length ? h('span', { class: 'cap', text: builds.length ? t('recap.farm.outCraft') : t('recap.farm.toCraft') }) : null,
       renderGoals(goals),
-      alone.length || builds.length ? h('span', { class: 'cap', text: builds.length ? 'Hors build · autres objets' : 'Autres objets' }) : null,
+      alone.length || builds.length ? h('span', { class: 'cap', text: builds.length ? t('recap.farm.outOther') : t('recap.farm.other') }) : null,
       farmRows(alone, { drag: true })));
   }
   const resources = items.filter((item) => item.goalIds?.length);
@@ -810,7 +827,7 @@ function renderFarm(main) {
           render(true);
         },
       }),
-      `Liste globale des ressources (${resources.length})`));
+      t('recap.farm.global', { n: resources.length })));
     if (state.showAllResources) main.append(farmRows(resources, { sort: true }));
   }
 }
@@ -823,8 +840,8 @@ const EYE = (open) => icon(open
 function eyeButton(kind, key, hidden, label) {
   return h('button', {
     type: 'button', class: `rc-eye${hidden ? ' off' : ''}`, 'aria-pressed': String(hidden),
-    title: hidden ? 'Masqué dans le suivi : cliquer pour l\'afficher' : 'Masquer dans la fenêtre de suivi',
-    'aria-label': `${hidden ? 'Afficher' : 'Masquer'} ${label} dans le suivi`,
+    title: hidden ? t('recap.eye.hiddenTitle') : t('recap.eye.title'),
+    'aria-label': t(hidden ? 'recap.eye.show' : 'recap.eye.hide', { label }),
     onclick: () => farmAction('farm_set_hidden', { kind, key, hidden: !hidden }),
   }, EYE(!hidden));
 }
@@ -837,13 +854,13 @@ function eyeButton(kind, key, hidden, label) {
 function farmRows(items, { sort = false, drag = false } = {}) {
   const ratio = (item) => Math.min(1, item.have / item.target);
   const sorted = sort
-    ? [...items].sort((a, b) => (ratio(a) >= 1) - (ratio(b) >= 1) || ratio(b) - ratio(a) || a.name.localeCompare(b.name, 'fr'))
+    ? [...items].sort((a, b) => (ratio(a) >= 1) - (ratio(b) >= 1) || ratio(b) - ratio(a) || I18N.item(a.name).localeCompare(I18N.item(b.name), I18N.locale))
     : items;
   return h('ul', { class: 'rc-farm-list', 'data-list': drag ? 'item' : null }, sorted.map((item) => {
     const r = ratio(item);
     const numberField = (key, label) => h('input', {
       type: 'number', min: key === 'target' ? '1' : '0', step: '1', class: 'input sm rc-farm-num',
-      'aria-label': `${label} · ${item.name}`, value: String(item[key]),
+      'aria-label': `${label} · ${I18N.item(item.name)}`, value: String(item[key]),
       onchange: (e) => updateFarmItem(item.name, key, e.target.value),
       onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
     });
@@ -851,30 +868,30 @@ function farmRows(items, { sort = false, drag = false } = {}) {
       class: `rc-farm-item${r >= 1 ? ' done' : ''}${item.hidden ? ' is-hidden' : ''}`,
       'data-drag-kind': drag ? 'item' : null, 'data-key': drag ? item.name : null,
     },
-      drag ? h('span', { class: 'rc-grip', 'aria-hidden': 'true', title: 'Glisser pour déplacer' }) : null,
+      drag ? h('span', { class: 'rc-grip', 'aria-hidden': 'true', title: t('recap.drag') }) : null,
       itemIcon(item, 40),
       h('div', { class: 'rc-farm-body' },
         h('div', { class: 'rc-farm-line' },
-          h('span', { class: 'rc-farm-name', text: item.name }),
-          h('span', { class: 'rc-farm-pct num', text: r >= 1 ? 'Terminé' : pct(r * 100) })),
+          h('span', { class: 'rc-farm-name', text: I18N.item(item.name) }),
+          h('span', { class: 'rc-farm-pct num', text: r >= 1 ? t('recap.farm.finished') : pct(r * 100) })),
         h('div', { class: 'rc-farm-track big' }, h('span', { style: { width: `${r * 100}%` } })),
-        item.sources?.length ? h('span', { class: 'rc-farm-for', text: `pour ${item.sources.join(', ')}` }) : null),
+        sourcesOf(item).length ? h('span', { class: 'rc-farm-for', text: t('recap.farm.for', { names: sourcesOf(item).join(', ') }) }) : null),
       // On its own but craftable: one click to farm what it takes instead
       // (its rarest version); its recipe to pick another.
       item.craftable ? h('div', { class: 'rc-farm-switch' },
         h('button', {
-          type: 'button', class: 'btn xs', title: 'Le crafter : ses ressources rejoignent la liste (rareté la plus haute)',
+          type: 'button', class: 'btn xs', title: t('recap.farm.craft.title'),
           onclick: () => farmAction('farm_craft_item', { name: item.name }),
-        }, '→ Crafter'),
+        }, t('recap.farm.craft')),
         h('button', {
-          type: 'button', class: 'rc-link', title: 'Choisir la rareté, ce que tu as déjà…',
+          type: 'button', class: 'rc-link', title: t('recap.farm.recipe.title'),
           onclick: () => openRecipeOf(item),
-        }, 'recette')) : null,
+        }, t('recap.farm.recipe'))) : null,
       h('div', { class: 'rc-farm-counts' },
-        numberField('have', 'Possédé'), h('span', { class: 'rc-farm-sep', text: '/' }), numberField('target', 'Objectif')),
-      eyeButton('item', item.name, item.hidden, item.name),
+        numberField('have', t('recap.farm.have')), h('span', { class: 'rc-farm-sep', text: '/' }), numberField('target', t('recap.farm.target'))),
+      eyeButton('item', item.name, item.hidden, I18N.item(item.name)),
       h('button', {
-        type: 'button', class: 'rc-farm-del', title: 'Retirer de la liste', 'aria-label': `Retirer ${item.name} de la liste`,
+        type: 'button', class: 'rc-farm-del', title: t('recap.farm.remove.title'), 'aria-label': t('recap.farm.remove.aria', { name: I18N.item(item.name) }),
         onclick: () => removeFarmItem(item.name),
       }, TRASH()));
   }));
@@ -897,9 +914,10 @@ function drawSuggest() {
   input.setAttribute('aria-expanded', String(results.length > 0));
   const query = fold(farmPick.query.trim());
   list.replaceChildren(...results.map((item, i) => {
-    const at = query ? fold(item.name).indexOf(query) : -1;
-    const name = at < 0 ? [item.name]
-      : [item.name.slice(0, at), h('mark', { text: item.name.slice(at, at + query.length) }), item.name.slice(at + query.length)];
+    const shown = shownName(item);
+    const at = query ? fold(shown).indexOf(query) : -1;
+    const name = at < 0 ? [shown]
+      : [shown.slice(0, at), h('mark', { text: shown.slice(at, at + query.length) }), shown.slice(at + query.length)];
     const already = state.farm.items.some((f) => f.name === item.name);
     return h('li', {
       role: 'option', class: i === farmPick.index ? 'on' : null, 'aria-selected': String(i === farmPick.index),
@@ -907,9 +925,12 @@ function drawSuggest() {
       onmousedown: (e) => { e.preventDefault(); chooseItem(item); },
     },
     h('span', { class: 'rc-farm-suggest-item' }, itemIcon(item, 24), h('span', { class: 'rc-suggest-name' }, ...name)),
-    already ? h('span', { class: 'rc-suggest-count', text: 'dans la liste' }) : null);
+    already ? h('span', { class: 'rc-suggest-count', text: t('recap.farm.inList') }) : null);
   }));
 }
+
+/** An item's name in the app's language (the search gives it; else the names table). */
+const shownName = (item) => item.shownName || I18N.item(item.name);
 
 async function searchItems(query) {
   farmPick.query = query;
@@ -931,7 +952,7 @@ async function chooseItem(item) {
   state.farmError = null;
   document.querySelector('.rc-head-text .error')?.remove();
   const input = document.getElementById('farm-item');
-  if (input) input.value = item.name;
+  if (input) input.value = shownName(item);
   drawSuggest();
   drawRecipe();
   const variants = await invoke('item_recipes', { name: item.name });
@@ -983,13 +1004,13 @@ function stepChip(item) {
     class: `rc-loot-item rc-recipe-item${item.owned ? ' owned' : ''}`,
     style: { '--rarity': color },
     'aria-pressed': String(item.owned),
-    title: `${fmt(item.quantity)} × ${item.name} · ${label} — ${item.owned ? 'plus besoin : cliquer pour le remettre' : 'cliquer si tu n\'en as plus besoin (déjà fait)'}`,
+    title: `${fmt(item.quantity)} × ${I18N.item(item.name)} · ${label} — ${item.owned ? t('recap.step.owned') : t('recap.step.need')}`,
     onclick: () => toggleOwned(item.id),
   },
   itemIcon(item),
   h('span', { class: 'rc-loot-qty num', text: `${fmt(item.quantity)}×` }),
-  h('span', { class: 'rc-loot-name', text: item.name }),
-  h('span', { class: `rc-owned-mark${item.owned ? '' : ' off'}`, text: item.owned ? 'plus besoin' : 'besoin' })));
+  h('span', { class: 'rc-loot-name', text: I18N.item(item.name) }),
+  h('span', { class: `rc-owned-mark${item.owned ? '' : ' off'}`, text: item.owned ? t('recap.step.ownedMark') : t('recap.step.needMark') })));
 }
 
 /** A resource: what it takes, and a field for how many are already had. */
@@ -997,15 +1018,15 @@ function resourceRow(item) {
   const { label, color } = rarityOf(item.rarity);
   const already = alreadyOf(item);
   const left = item.quantity - already;
-  const leftText = (n) => (n > 0 ? `reste ${fmt(n)}` : 'OK');
-  return h('li', { class: `rc-res${left <= 0 ? ' owned' : ''}`, style: { '--rarity': color }, title: `${item.name} · ${label}` },
+  const leftText = (n) => (n > 0 ? t('recap.res.left', { n: fmt(n) }) : t('common.ok'));
+  return h('li', { class: `rc-res${left <= 0 ? ' owned' : ''}`, style: { '--rarity': color }, title: `${I18N.item(item.name)} · ${label}` },
     itemIcon(item),
-    h('span', { class: 'rc-res-name', text: item.name }),
+    h('span', { class: 'rc-res-name', text: I18N.item(item.name) }),
     h('span', { class: 'rc-res-need num', text: `${fmt(item.quantity)}×` }),
-    h('label', { class: 'rc-res-have' }, 'déjà',
+    h('label', { class: 'rc-res-have' }, t('recap.res.already'),
       h('input', {
         type: 'number', min: '0', step: '1', class: 'input sm', value: already ? String(already) : '', placeholder: '0',
-        'aria-label': `Déjà en ta possession · ${item.name}`,
+        'aria-label': t('recap.res.alreadyAria', { name: I18N.item(item.name) }),
         oninput: (e) => {
           const n = Math.max(0, Math.floor(Number(e.target.value)) || 0);
           farmPick.already.set(item.id, n);
@@ -1028,8 +1049,8 @@ function drawRecipeButton() {
   const variant = pickedVariant();
   button.disabled = !toFarm.length;
   button.textContent = toFarm.length
-    ? `Farmer ${toFarm.length} ressource${toFarm.length > 1 ? 's' : ''} pour ${fmt(pickedQuantity())} × ${farmPick.chosen.name} (${rarityOf(variant.rarity).label})`
-    : 'Tu as déjà tout';
+    ? tn('recap.recipe.farm', toFarm.length, { qty: fmt(pickedQuantity()), name: shownName(farmPick.chosen), rarity: rarityOf(variant.rarity).label })
+    : t('recap.recipe.all');
 }
 
 /**
@@ -1048,13 +1069,13 @@ function drawRecipe() {
   }
   const rarity = variant ? rarityOf(variant.rarity) : null;
   const head = h('div', { class: 'rc-recipe-head' },
-    h('span', { class: 'cap', text: 'Rareté visée' }),
-    h('div', { class: 'rc-rarities', role: 'radiogroup', 'aria-label': 'Rareté visée' }, variants.map((v) => {
+    h('span', { class: 'cap', text: t('recap.recipe.rarity') }),
+    h('div', { class: 'rc-rarities', role: 'radiogroup', 'aria-label': t('recap.recipe.rarity') }, variants.map((v) => {
       const { label, color } = rarityOf(v.rarity);
       const on = v.id === farmPick.variantId;
       return h('button', {
         type: 'button', role: 'radio', 'aria-checked': String(on), class: `rc-rarity${on ? ' on' : ''}${v.craftable ? '' : ' drop'}`,
-        style: { '--rarity': color }, title: `${label} · niveau ${v.level}${v.craftable ? '' : ' · pas de recette (drop…)'}`,
+        style: { '--rarity': color }, title: `${t('recap.level', { rarity: label, level: v.level })}${v.craftable ? '' : t('recap.recipe.noRecipeTag')}`,
         onclick: () => { farmPick.variantId = v.id; refreshPlan(); },
       }, h('span', { class: 'rc-rarity-dot' }), label);
     })),
@@ -1063,35 +1084,35 @@ function drawRecipe() {
         type: 'checkbox', checked: farmPick.decompose,
         onchange: (e) => { farmPick.decompose = e.target.checked; refreshPlan(); },
       }),
-      'Décomposer jusqu\'aux ressources') : null);
+      t('recap.recipe.decompose')) : null);
 
   if (!variant?.craftable) {
-    box.replaceChildren(h('section', { class: 'rc-recipe', 'aria-label': `Versions de ${chosen.name}` }, head,
+    box.replaceChildren(h('section', { class: 'rc-recipe', 'aria-label': t('recap.recipe.versions', { name: shownName(chosen) }) }, head,
       h('p', { class: 'rc-recipe-none', text: variant
-        ? `La version ${rarity.label} n'a pas de recette : elle s'obtient autrement (drop, quête…). « Ajouter » la met dans ta liste.`
-        : 'Choisis la rareté visée.' })));
+        ? t('recap.recipe.none', { rarity: rarity.label })
+        : t('recap.recipe.pick') })));
     return;
   }
   // The item itself first, then the crafted steps on the way.
   const final = { id: variant.id, name: chosen.name, icon: chosen.icon, rarity: variant.rarity, quantity: pickedQuantity() };
-  box.replaceChildren(h('section', { class: 'rc-recipe', 'aria-label': `Recette de ${chosen.name}` }, head,
-    h('p', { class: 'rc-recipe-sub cap' }, 'À crafter', h('span', { class: 'cap-note', text: plan.steps.length ? ' · clique sur ce dont tu n\'as plus besoin' : '' })),
+  box.replaceChildren(h('section', { class: 'rc-recipe', 'aria-label': t('recap.recipe.aria', { name: shownName(chosen) }) }, head,
+    h('p', { class: 'rc-recipe-sub cap' }, t('recap.farm.toCraft'), h('span', { class: 'cap-note', text: plan.steps.length ? t('recap.recipe.clickOwned') : '' })),
     h('ul', { class: 'rc-loot-items rc-recipe-items' },
-      h('li', {}, h('div', { class: 'rc-loot-item rc-recipe-item final', style: { '--rarity': rarity.color }, title: `${chosen.name} · ${rarity.label}` },
+      h('li', {}, h('div', { class: 'rc-loot-item rc-recipe-item final', style: { '--rarity': rarity.color }, title: `${shownName(chosen)} · ${rarity.label}` },
         itemIcon(final),
         h('span', { class: 'rc-loot-qty num', text: `${fmt(final.quantity)}×` }),
-        h('span', { class: 'rc-loot-name', text: chosen.name }),
+        h('span', { class: 'rc-loot-name', text: shownName(chosen) }),
         h('span', { class: 'rc-final-mark', text: rarity.label }))),
       plan.steps.map(stepChip)),
-    h('p', { class: 'rc-recipe-sub cap' }, farmPick.decompose ? 'Ressources à farmer' : 'Ingrédients',
-      h('span', { class: 'cap-note', text: ' · indique combien tu en as déjà' })),
-    plan.items.length ? h('ul', { class: 'rc-res-list' }, plan.items.map(resourceRow)) : h('p', { class: 'rc-loot-hint', text: 'Rien à farmer : tout est déjà fait.' }),
+    h('p', { class: 'rc-recipe-sub cap' }, farmPick.decompose ? t('recap.recipe.resources') : t('recap.recipe.ingredients'),
+      h('span', { class: 'cap-note', text: t('recap.recipe.haveHint') })),
+    plan.items.length ? h('ul', { class: 'rc-res-list' }, plan.items.map(resourceRow)) : h('p', { class: 'rc-loot-hint', text: t('recap.recipe.nothing') }),
     h('div', { class: 'rc-recipe-actions' },
       h('button', { type: 'button', class: 'btn sm primary', id: 'farm-add-goal', onclick: addRecipe }),
       h('button', {
-        type: 'button', class: 'rc-link', title: 'L\'objet tel quel dans ta liste, sans sa recette (un drop, par exemple)',
+        type: 'button', class: 'rc-link', title: t('recap.recipe.asIs.title'),
         onclick: addFarmItem,
-      }, 'ou farmer l\'objet lui-même'))));
+      }, t('recap.recipe.asIs')))));
   drawRecipeButton();
 }
 
@@ -1102,7 +1123,7 @@ async function addRecipe() {
   const toFarm = leftToFarm();
   if (!chosen || !variant?.craftable || !toFarm.length) return;
   const quantity = pickedQuantity();
-  const label = `${quantity > 1 ? `${quantity} × ` : ''}${chosen.name} (${rarityOf(variant.rarity).label})`;
+  const label = `${quantity > 1 ? `${quantity} × ` : ''}${chosen.name} (${RARITY_FR[variant.rarity] ?? variant.rarity})`;
   try {
     await invoke('farm_add_goal', {
       label,
@@ -1114,7 +1135,7 @@ async function addRecipe() {
     state.farmError = null;
     resetPick();
   } catch (err) {
-    state.farmError = String(err);
+    state.farmError = I18N.error(err);
   }
   await load(true);
   document.getElementById('farm-item')?.focus();
@@ -1126,7 +1147,7 @@ async function farmAction(command, args) {
     await invoke(command, args);
     state.farmError = null;
   } catch (err) {
-    state.farmError = String(err);
+    state.farmError = I18N.error(err);
   }
   load(true);
 }
@@ -1136,7 +1157,7 @@ async function removeGoal(id) {
     await invoke('farm_remove_goal', { id });
     state.farmError = null;
   } catch (err) {
-    state.farmError = String(err);
+    state.farmError = I18N.error(err);
   }
   load(true);
 }
@@ -1152,7 +1173,7 @@ function bracketOf(level) {
 
 /** "Niv. 230 · tranche 216-230 · Zenith": what's known of an imported build. */
 function buildMeta(build) {
-  return [build.level ? `Niv. ${build.level}` : null, build.level ? `tranche ${bracketOf(build.level)}` : null, build.site || null]
+  return [build.level ? t('recap.build.level', { n: build.level }) : null, build.level ? t('recap.build.bracket', { range: bracketOf(build.level) }) : null, build.site || null]
     .filter(Boolean).join(' · ');
 }
 
@@ -1175,40 +1196,40 @@ function renderBuild(build) {
   const count = goals.length + alone.length;
   return h('section', {
     class: `rc-build${done ? ' done' : ''}${closed ? ' closed' : ''}${build.hidden ? ' is-hidden' : ''}`,
-    'aria-label': `Build ${build.name}`,
+    'aria-label': `${t('recap.build')} ${build.name}`,
   },
     h('div', {
       class: 'rc-build-head', role: 'button', tabindex: '0', 'aria-expanded': String(!closed),
-      title: closed ? 'Déplier le build' : 'Replier le build',
+      title: closed ? t('recap.build.expand') : t('recap.build.collapse'),
       // The head folds the build; its buttons do their own thing.
       onclick: (e) => { if (!e.target.closest('button')) toggleBuild(build.url); },
       onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); toggleBuild(build.url); } },
     },
       h('span', { class: 'rc-goal-chevron', 'aria-hidden': 'true', text: '▸' }),
       h('div', { class: 'rc-build-text' },
-        h('span', { class: 'cap' }, 'Build', build.hidden ? h('span', { class: 'rc-hidden-tag', text: 'masqué du suivi' }) : null),
-        h('strong', { class: 'rc-build-name', text: build.name || 'Build sans nom' }),
-        h('span', { class: 'rc-build-meta', text: [buildMeta(build), closed ? `${count} objet${count > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ') })),
-      h('span', { class: 'rc-build-pct num', text: done ? 'Complet' : pct(build.completion * 100) }),
+        h('span', { class: 'cap' }, t('recap.build'), build.hidden ? h('span', { class: 'rc-hidden-tag', text: t('recap.build.hiddenTag') }) : null),
+        h('strong', { class: 'rc-build-name', text: build.name || t('recap.build.unnamed') }),
+        h('span', { class: 'rc-build-meta', text: [buildMeta(build), closed ? tn('recap.farm.count', count) : null].filter(Boolean).join(' · ') })),
+      h('span', { class: 'rc-build-pct num', text: done ? t('recap.build.complete') : pct(build.completion * 100) }),
       h('div', { class: 'rc-farm-switch' },
-        eyeButton('build', build.url, build.hidden, `le build ${build.name}`),
+        eyeButton('build', build.url, build.hidden, t('recap.eye.build', { name: build.name })),
         h('button', {
-          type: 'button', class: 'btn xs', title: 'Relire le build sur son site et mettre à jour ce qui vient de lui',
+          type: 'button', class: 'btn xs', title: t('recap.build.resync.title'),
           onclick: () => resyncBuild(build),
-        }, '⟳ Resynchroniser'),
+        }, t('recap.build.resync')),
         h('button', {
-          type: 'button', class: 'btn xs', title: 'Ouvrir le build dans le navigateur',
-          onclick: () => invoke('open_build_link', { url: build.url }).catch((err) => { state.farmError = String(err); render(true); }),
-        }, 'Ouvrir le build ↗'),
+          type: 'button', class: 'btn xs', title: t('recap.build.link.title'),
+          onclick: () => invoke('open_build_link', { url: build.url }).catch((err) => { state.farmError = I18N.error(err); render(true); }),
+        }, t('recap.build.link')),
         h('button', {
-          type: 'button', class: 'btn xs', title: 'Retire tout ce qui vient de ce build de la liste',
+          type: 'button', class: 'btn xs', title: t('recap.build.remove.title'),
           onclick: () => farmAction('farm_remove_build', { url: build.url }),
-        }, 'Plus besoin'))),
+        }, t('recap.noLongerNeeded')))),
     h('div', { class: 'rc-farm-track big' }, h('span', { style: { width: `${build.completion * 100}%` } })),
     closed ? null : h('div', { class: 'rc-drop-zone', 'data-drop-build': build.url },
       renderGoals(goals),
       farmRows(alone, { drag: true }),
-      count ? null : h('p', { class: 'rc-drop-hint', text: 'Glisse des objets ici pour les rattacher à ce build.' })));
+      count ? null : h('p', { class: 'rc-drop-hint', text: t('recap.build.dropHint') })));
 }
 
 /** Goals (items to craft): draggable, foldable to show their resources, hideable. */
@@ -1218,15 +1239,16 @@ function renderGoals(goals) {
       const done = goal.completion >= 1;
       const open = state.openGoals.has(goal.id);
       const ready = goal.resources.filter((r) => r.have >= r.need).length;
+      const name = goalLabel(goal);
       return h('li', {
         class: `rc-goal${done ? ' done' : ''}${open ? ' open' : ''}${goal.hidden ? ' is-hidden' : ''}`,
         style: { '--rarity': color }, 'data-drag-kind': 'goal', 'data-key': String(goal.id),
       },
         h('div', { class: 'rc-goal-head' },
-          h('span', { class: 'rc-grip', 'aria-hidden': 'true', title: 'Glisser pour déplacer' }),
+          h('span', { class: 'rc-grip', 'aria-hidden': 'true', title: t('recap.drag') }),
           h('button', {
             type: 'button', class: 'rc-goal-fold', 'aria-expanded': String(open),
-            'aria-label': `${open ? 'Replier' : 'Déplier'} les ressources de ${goal.label}`, title: `${goal.label} · ${label}`,
+            'aria-label': t(open ? 'recap.goal.collapse' : 'recap.goal.expand', { name }), title: `${name} · ${label}`,
             onclick: () => {
               if (open) state.openGoals.delete(goal.id);
               else state.openGoals.add(goal.id);
@@ -1237,29 +1259,29 @@ function renderGoals(goals) {
           itemIcon(goal, 40),
           h('div', { class: 'rc-farm-body' },
             h('div', { class: 'rc-farm-line' },
-              h('span', { class: 'rc-farm-name', text: goal.label }),
-              h('span', { class: 'rc-farm-pct num', text: done ? 'Prêt à crafter' : pct(goal.completion * 100) })),
+              h('span', { class: 'rc-farm-name', text: name }),
+              h('span', { class: 'rc-farm-pct num', text: done ? t('recap.goal.ready') : pct(goal.completion * 100) })),
             h('div', { class: 'rc-farm-track big' }, h('span', { style: { width: `${goal.completion * 100}%` } })),
-            h('span', { class: 'rc-farm-for', text: `${ready}/${goal.resources.length} ressource${goal.resources.length > 1 ? 's' : ''} réunie${ready > 1 ? 's' : ''}` }))),
+            h('span', { class: 'rc-farm-for', text: tn('recap.goal.gathered', goal.resources.length, { ready }) }))),
           h('div', { class: 'rc-farm-switch' },
-            eyeButton('goal', String(goal.id), goal.hidden, goal.label),
+            eyeButton('goal', String(goal.id), goal.hidden, name),
             h('button', {
-              type: 'button', class: 'btn xs', title: 'Farmer l\'objet lui-même (un drop…) au lieu de ses ressources',
+              type: 'button', class: 'btn xs', title: t('recap.goal.toItem.title'),
               onclick: () => farmAction('farm_goal_to_item', { id: goal.id }),
-            }, '→ Farmer l\'objet'),
+            }, t('recap.goal.toItem')),
             h('button', {
-              type: 'button', class: 'btn xs', title: 'Retire cet objet et ce qu\'il demandait de la liste',
+              type: 'button', class: 'btn xs', title: t('recap.goal.remove.title'),
               onclick: () => removeGoal(goal.id),
-            }, 'Plus besoin'))),
+            }, t('recap.noLongerNeeded')))),
         open ? h('ul', { class: 'rc-goal-res' }, goal.resources.map((res) => {
           const r = Math.min(1, res.have / res.need);
           return h('li', { class: `rc-goal-res-item${r >= 1 ? ' done' : ''}` },
             itemIcon(res, 28),
-            h('span', { class: 'rc-res-name', text: res.version ? `${res.name} (${res.version})` : res.name }),
+            h('span', { class: 'rc-res-name', text: res.version ? `${I18N.item(res.name)} (${rarityNamed(res.version)})` : I18N.item(res.name) }),
             h('div', { class: 'rc-farm-track' }, h('span', { style: { width: `${r * 100}%` } })),
             h('input', {
               type: 'number', min: '0', step: '1', class: 'input sm rc-farm-num', value: String(res.have),
-              'aria-label': `Possédé · ${res.name}`, title: 'Combien tu en as (compte partagé avec toute la liste)',
+              'aria-label': `${t('recap.farm.have')} · ${I18N.item(res.name)}`, title: t('recap.goal.have.title'),
               onchange: (e) => updateFarmItem(res.name, 'have', e.target.value),
               onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
             }),
@@ -1439,8 +1461,8 @@ function prefill(build) {
   }
   // What the list has from it that the build no longer holds.
   build.removed = [
-    ...before.goals.filter((g) => !build.items.some((i) => i.name === g.name && i.rarity === g.rarity)).map((g) => g.label),
-    ...before.items.filter((f) => !build.items.some((i) => i.name === f.name)).map((f) => f.name),
+    ...before.goals.filter((g) => !build.items.some((i) => i.name === g.name && i.rarity === g.rarity)).map(goalLabel),
+    ...before.items.filter((f) => !build.items.some((i) => i.name === f.name)).map((f) => I18N.item(f.name)),
   ];
 }
 
@@ -1450,15 +1472,15 @@ function drawImport() {
   const { build } = buildImport;
   const field = h('input', {
     type: 'url', class: 'input sm', id: 'farm-import-link', value: buildImport.link, spellcheck: 'false', autocomplete: 'off',
-    placeholder: 'Lien d\'un build : Wakfuli, Zenith…', 'aria-label': 'Lien du build à importer',
+    placeholder: t('recap.import.placeholder'), 'aria-label': t('recap.import.aria'),
     oninput: (e) => { buildImport.link = e.target.value; },
     onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); importBuild(); } },
   });
   const head = h('div', { class: 'rc-import-head' },
-    h('span', { class: 'cap', text: 'Importer un build' }),
+    h('span', { class: 'cap', text: t('recap.import.title') }),
     h('div', { class: 'rc-farm-add' },
       h('div', { class: 'rc-farm-pick' }, field),
-      h('button', { type: 'button', class: 'btn sm', disabled: buildImport.loading, onclick: () => importBuild() }, buildImport.loading ? 'Lecture…' : 'Importer')),
+      h('button', { type: 'button', class: 'btn sm', disabled: buildImport.loading, onclick: () => importBuild() }, buildImport.loading ? t('recap.import.loading') : t('recap.import.go'))),
     buildImport.error ? h('p', { class: 'error', role: 'alert', text: buildImport.error }) : null);
   if (!build) {
     box.replaceChildren(h('section', { class: 'rc-import' }, head));
@@ -1471,48 +1493,48 @@ function drawImport() {
     const listed = !build.known && ((state.farm.goals || []).some((g) => g.name === item.name && g.rarity === item.rarity)
       || state.farm.items.some((f) => f.name === item.name && !f.goalIds?.length));
     const modes = item.craftable
-      ? h('div', { class: 'segmented rc-import-mode', role: 'radiogroup', 'aria-label': `Pour ${item.name}` },
-        [['craft', 'Crafter'], ['item', 'Farmer l\'objet']].map(([mode, text]) => h('button', {
+      ? h('div', { class: 'segmented rc-import-mode', role: 'radiogroup', 'aria-label': t('recap.import.for', { name: I18N.item(item.name) }) },
+        [['craft', t('recap.import.craft')], ['item', t('recap.import.item')]].map(([mode, text]) => h('button', {
           type: 'button', role: 'radio', 'aria-checked': String(item.mode === mode),
           onclick: () => { item.mode = mode; drawImport(); },
         }, text)))
-      : h('span', { class: 'rc-import-drop', text: item.known ? 'Pas de recette : à farmer tel quel' : '' });
+      : h('span', { class: 'rc-import-drop', text: item.known ? t('recap.import.noRecipe') : '' });
     return h('li', { class: `rc-import-item${item.checked ? '' : ' off'}${item.known ? '' : ' unknown'}`, style: { '--rarity': color } },
       h('input', {
         type: 'checkbox', checked: item.checked && item.known, disabled: !item.known,
-        'aria-label': `Importer ${item.name || `l'objet ${item.id}`}`,
+        'aria-label': t('recap.import.pick', { name: item.name ? I18N.item(item.name) : t('recap.import.itemN', { id: item.id }) }),
         onchange: (e) => { item.checked = e.target.checked; drawImport(); },
       }),
       itemIcon(item, 32),
       h('div', { class: 'rc-import-text' },
         h('span', { class: 'rc-import-name' },
-          h('span', { class: 'rc-import-label', text: item.known ? `${item.count > 1 ? `${item.count} × ` : ''}${item.name}` : `Objet ${item.id}` }),
+          h('span', { class: 'rc-import-label', text: item.known ? `${item.count > 1 ? `${item.count} × ` : ''}${I18N.item(item.name)}` : t('recap.import.unknownItem', { id: item.id }) }),
           // Outside the label: a long name doesn't cut it off.
-          item.isNew ? h('span', { class: 'rc-new-tag', text: 'nouveau' }) : null),
+          item.isNew ? h('span', { class: 'rc-new-tag', text: t('nav.recapNew') }) : null),
         h('span', { class: 'rc-import-meta', text: item.known
-          ? `${label} · niveau ${item.level}${listed ? ' · déjà dans ta liste' : ''}`
-          : build.packReady === false ? 'En attente du pack d\'objets.'
-            : 'Inconnu du pack d\'icônes : il sera reconnu à sa prochaine mise à jour.' })),
+          ? `${t('recap.level', { rarity: label, level: item.level })}${listed ? t('recap.import.listed') : ''}`
+          : build.packReady === false ? t('recap.import.waitPack')
+            : t('recap.import.unknown') })),
       item.known ? modes : null);
   });
-  const count = `${picked.length} objet${picked.length > 1 ? 's' : ''}`;
+  const count = tn('recap.farm.count', picked.length);
   box.replaceChildren(h('section', { class: `rc-import${build.known ? ' resync' : ''}` }, head,
     h('div', { class: 'rc-import-build' },
-      build.known ? h('span', { class: 'rc-resync-tag', text: 'Resynchronisation' }) : null,
-      h('strong', { text: build.name || 'Build sans nom' }),
-      h('span', { class: 'rc-import-meta', text: ` · ${[buildMeta(build), `${build.items.length} équipement${build.items.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}` }),
+      build.known ? h('span', { class: 'rc-resync-tag', text: t('recap.import.resync') }) : null,
+      h('strong', { text: build.name || t('recap.build.unnamed') }),
+      h('span', { class: 'rc-import-meta', text: ` · ${[buildMeta(build), tn('recap.import.gear', build.items.length)].filter(Boolean).join(' · ')}` }),
       h('div', { class: 'rc-import-tools' },
-        h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = true; }); drawImport(); } }, 'tout cocher'),
-        h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = false; }); drawImport(); } }, 'tout décocher'))),
-    build.packReady === false ? h('p', { class: 'rc-import-note removed', text: 'Le pack d\'objets n\'est pas encore arrivé sur ton ordinateur : il se télécharge en arrière-plan (son état est dans OBS & diagnostic). Réimporte le build dans un instant.' }) : null,
-    build.known ? h('p', { class: 'rc-import-note', text: 'Ce build est déjà dans ta liste : tes choix de la dernière fois sont repris. Valider remplace ce qui vient de lui par cette sélection ; tes compteurs et ce que tu as masqué sont gardés.' }) : null,
-    build.removed?.length ? h('p', { class: 'rc-import-note removed', text: `Ne font plus partie du build, retirés à la validation : ${build.removed.join(', ')}.` }) : null,
+        h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = true; }); drawImport(); } }, t('recap.import.all')),
+        h('button', { type: 'button', class: 'rc-link', onclick: () => { build.items.forEach((i) => { i.checked = false; }); drawImport(); } }, t('recap.import.none')))),
+    build.packReady === false ? h('p', { class: 'rc-import-note removed', text: t('recap.import.packNote') }) : null,
+    build.known ? h('p', { class: 'rc-import-note', text: t('recap.import.knownNote') }) : null,
+    build.removed?.length ? h('p', { class: 'rc-import-note removed', text: t('recap.import.removed', { names: build.removed.join(', ') }) }) : null,
     h('ul', { class: 'rc-import-list' }, rows),
     h('div', { class: 'rc-recipe-actions' },
       h('button', { type: 'button', class: 'btn sm primary', disabled: !picked.length, onclick: addImported },
-        !picked.length ? 'Coche les objets à farmer'
-          : build.known ? `Mettre à jour le build (${count})` : `Ajouter ${count} à la liste`),
-      h('button', { type: 'button', class: 'rc-link', onclick: () => { buildImport.build = null; buildImport.error = null; drawImport(); } }, 'fermer'))));
+        !picked.length ? t('recap.import.tick')
+          : build.known ? t('recap.import.update', { count }) : t('recap.import.add', { count })),
+      h('button', { type: 'button', class: 'rc-link', onclick: () => { buildImport.build = null; buildImport.error = null; drawImport(); } }, t('recap.import.close')))));
 }
 
 async function importBuild(link = null) {
@@ -1527,7 +1549,7 @@ async function importBuild(link = null) {
     // The canonical link, as the list knows it.
     buildImport.link = build.url;
   } catch (err) {
-    buildImport.error = String(err);
+    buildImport.error = I18N.error(err);
   }
   buildImport.loading = false;
   drawImport();
@@ -1551,7 +1573,7 @@ async function addImported() {
     Object.assign(buildImport, { link: '', build: null, error: null });
     state.farmError = null;
   } catch (err) {
-    buildImport.error = String(err);
+    buildImport.error = I18N.error(err);
   }
   await load(true);
 }
@@ -1569,17 +1591,17 @@ async function addFarmItem() {
   let name = farmPick.chosen?.name;
   if (!name && typed) {
     const found = await invoke('search_items', { query: typed });
-    name = found.find((item) => fold(item.name) === fold(typed))?.name;
+    name = found.find((item) => fold(shownName(item)) === fold(typed) || fold(item.name) === fold(typed))?.name;
   }
   const target = Math.floor(Number(document.getElementById('farm-target')?.value || farmPick.target));
-  if (!name) { state.farmError = 'Choisis un objet dans la liste proposée.'; render(true); return; }
-  if (!(target >= 1)) { state.farmError = 'Indique la quantité visée.'; render(true); document.getElementById('farm-target')?.focus(); return; }
+  if (!name) { state.farmError = t('recap.farm.err.pick'); render(true); return; }
+  if (!(target >= 1)) { state.farmError = t('recap.farm.err.qty'); render(true); document.getElementById('farm-target')?.focus(); return; }
   try {
     await invoke('farm_add', { name, target });
     state.farmError = null;
     resetPick();
   } catch (err) {
-    state.farmError = String(err);
+    state.farmError = I18N.error(err);
   }
   await load(true);
   document.getElementById('farm-item')?.focus();
@@ -1592,7 +1614,7 @@ async function updateFarmItem(name, key, value) {
     await invoke('farm_update', { name, target: key === 'target' ? n : null, have: key === 'have' ? n : null });
     state.farmError = null;
   } catch (err) {
-    state.farmError = String(err);
+    state.farmError = I18N.error(err);
   }
   load(true);
 }
@@ -1602,7 +1624,7 @@ async function removeFarmItem(name) {
     await invoke('farm_remove', { name });
     state.farmError = null;
   } catch (err) {
-    state.farmError = String(err);
+    state.farmError = I18N.error(err);
   }
   load(true);
 }
@@ -1611,9 +1633,9 @@ async function removeFarmItem(name) {
 function targetPicker(fight, canTarget) {
   if (!canTarget || fight.foes.length < 2) return null;
   const select = h('select', {
-    class: 'input sm rc-target', 'aria-label': 'Cible des dégâts',
+    class: 'input sm rc-target', 'aria-label': t('recap.target.aria'),
     onchange: () => { state.target = select.value || null; state.hover = 0; render(); },
-  }, h('option', { value: '', text: 'Toutes les cibles' }),
+  }, h('option', { value: '', text: t('recap.target.all') }),
     fight.foes.map((foe) => h('option', { value: foe, text: foe, selected: foe === state.target })));
   return select;
 }
@@ -1623,30 +1645,30 @@ function saveButton(fight) {
   if (fight.saved) {
     return h('span', {
       class: 'rc-save done',
-      title: 'Ce combat restera dans le récap après la fermeture de l\'appli. La corbeille de la liste le retire.',
-    }, SAVED(), 'Sauvegardé');
+      title: t('recap.save.doneTitle'),
+    }, SAVED(), t('recap.saved'));
   }
   return h('button', {
     type: 'button',
     class: 'btn xs rc-save',
     // Still there while the fight goes on, so it never moves.
     disabled: fight.live,
-    title: fight.live ? 'Disponible à la fin du combat' : 'Garder ce combat dans le récap après la fermeture de l\'appli',
+    title: fight.live ? t('recap.save.live') : t('recap.save.title'),
     onclick: () => saveFight(fight.id),
-  }, SAVE(), 'Sauvegarder');
+  }, SAVE(), t('recap.save'));
 }
 
 /** The measure whose spells a tab shows: its own, damage on "Subis". */
 const modeOf = (tab) => (MODES[tab.key] ? tab.key : 'dmg');
 
 /** What a player not among the heroes is: one of the user's own (XP earned), or another player. */
-const untrackedLabel = (fighter) => (fighter.local ? 'Ton perso · non suivi' : 'Non suivi');
+const untrackedLabel = (fighter) => (fighter.local ? t('recap.untracked.own') : t('recap.untracked'));
 
 /** The class line: deduced classes say so. */
 function classLine(fighter) {
-  const label = CLASS_LABELS.get(fighter.class);
-  if (!label) return 'Classe inconnue';
-  return fighter.classGuessed ? `${label} (déduit)` : label;
+  const label = classLabel(fighter.class);
+  if (!label) return t('heroes.unknownClass');
+  return fighter.classGuessed ? t('recap.classGuessed', { label }) : label;
 }
 
 function renderRow({ fighter, stats }, index, tab, teamTotal, max) {
@@ -1656,12 +1678,12 @@ function renderRow({ fighter, stats }, index, tab, teamTotal, max) {
   const first = index === 0 && value > 0;
   const color = fighter.color;
   const avg = stats.turnCount ? value / stats.turnCount : 0;
-  let sub = `${stats.turnCount} tours · moy. ${fmt(avg)} / tour`;
+  let sub = tn('recap.row.turns', stats.turnCount, { avg: fmt(avg) });
   const support = MODES[tab.key]?.kind ? stats.measures[tab.key] : null; // heals or armour
   if (tab.key === 'dmg' && stats.best) {
-    sub += ` · meilleur tour ${fmt(stats.best.total)} (t${stats.best.number}) · ${stats.casts} sorts · ${pct(stats.critShare)} crit.`;
+    sub += t('recap.row.dmgBest', { total: fmt(stats.best.total), turn: stats.best.number, casts: stats.casts, crit: pct(stats.critShare) });
   } else if (support?.best) {
-    sub += ` · meilleur tour ${fmt(support.best.total)} (t${support.best.number}) · ${support.spellRows.length} ${MODES[tab.key].kind}`;
+    sub += t('recap.row.supportBest', { total: fmt(support.best.total), turn: support.best.number, count: support.spellRows.length, kind: t(MODES[tab.key].kind) });
   }
 
   // Not followed: the same ring, dashed.
@@ -1669,12 +1691,12 @@ function renderRow({ fighter, stats }, index, tab, teamTotal, max) {
     class: `rc-avatar${untracked ? ' untracked' : ''}`, 'aria-hidden': 'true',
     style: untracked ? { outlineColor: rgb(color) } : { boxShadow: `0 0 0 2px #182127, 0 0 0 4px ${rgb(color)}` },
   }, fighter.classIcon ? h('img', { src: `../${fighter.classIcon}`, alt: '' })
-    : (CLASS_LABELS.get(fighter.class) || fighter.name || '?').slice(0, 2));
+    : (classLabel(fighter.class) || fighter.name || '?').slice(0, 2));
 
   const li = h('li', { class: `rc-row${untracked ? ' untracked' : ''}${open ? ' open' : ''}`, style: open ? { borderColor: rgb(color) } : undefined },
     h('button', {
       type: 'button', class: 'rc-row-btn', 'aria-expanded': String(open),
-      'aria-label': `${fighter.name}${untracked ? ` (${untrackedLabel(fighter).toLowerCase()})` : ''} : ${fmt(value)}`,
+      'aria-label': t('recap.nameValue', { name: `${fighter.name}${untracked ? ` (${untrackedLabel(fighter).toLowerCase()})` : ''}`, value: fmt(value) }),
       onclick: () => {
         state.open = open ? null : fighter.name;
         state.hover = 0;
@@ -1702,9 +1724,7 @@ function renderRow({ fighter, stats }, index, tab, teamTotal, max) {
 
 /** In a player's detail, when not among the heroes: says so, and offers to add them. */
 function followBanner(fighter) {
-  const text = fighter.local
-    ? `${fighter.name} est un de tes persos (il a gagné de l'XP en fin de combat) mais n'est pas dans tes héros : ses sorts n'apparaissent pas sur l'overlay.`
-    : `${fighter.name} n'est pas dans tes héros : ses sorts et ses dégâts sont relevés pour le récap, pas affichés sur l'overlay.`;
+  const text = t(fighter.local ? 'recap.follow.own' : 'recap.follow.other', { name: fighter.name });
   const button = h('button', {
     type: 'button',
     class: `btn sm${fighter.local ? ' primary' : ''}`,
@@ -1713,7 +1733,7 @@ function followBanner(fighter) {
       await invoke('follow_fighter', { characterName: fighter.name, class: fighter.class || null });
       load();
     },
-  }, 'Ajouter à mes héros');
+  }, t('recap.follow.add'));
   return h('div', { class: `rc-follow${fighter.local ? ' local' : ''}` }, h('span', { text }), button);
 }
 
@@ -1729,7 +1749,7 @@ function renderDetail(fighter, stats, mode) {
     : stats.measures[mode];
 
   // Best turn, with each spell's damage (or heals) on hover.
-  const bestSection = h('section', { 'aria-label': 'Meilleur tour' });
+  const bestSection = h('section', { 'aria-label': t('recap.bestTurn') });
   if (measure.best) {
     const tiles = tilesOf(measure.best.turn, mode);
     const tileTotal = (tile) => (tile.others ? sum(tile.others, (o) => o.amount) : spellTotal(tile.spell, mode));
@@ -1748,7 +1768,7 @@ function renderDetail(fighter, stats, mode) {
       tag: 'button',
       attrs: {
         type: 'button',
-        'aria-label': tile.others ? 'Autres' : tile.spell.name + (tile.spell.crit ? ', critique' : ''),
+        'aria-label': tile.others ? t('recap.others') : I18N.spell(tile.spell.name) + (tile.spell.crit ? t('recap.critAria') : ''),
         onmouseenter: () => showTip(i),
         onfocus: () => showTip(i),
         onclick: () => showTip(i),
@@ -1756,76 +1776,76 @@ function renderDetail(fighter, stats, mode) {
     }));
     bestSection.append(
       h('div', { class: 'rc-sec-head' },
-        h('span', { class: 'cap', text: measure.best.picked ? `Tour ${measure.best.number}` : `${m.best} · tour ${measure.best.number}` }),
+        h('span', { class: 'cap', text: measure.best.picked ? t('recap.turnN', { n: measure.best.number }) : t('recap.bestN', { label: t(m.best), n: measure.best.number }) }),
         h('span', { class: 'num', style: { color: rgb(color), fontSize: '16px' }, text: fmt(measure.best.total) })),
-      tiles.length ? h('div', { class: 'rc-spells' }, buttons) : h('p', { class: 'rc-none', text: 'Aucun sort lancé.' }),
+      tiles.length ? h('div', { class: 'rc-spells' }, buttons) : h('p', { class: 'rc-none', text: t('recap.noCast') }),
       tiles.length ? tip : null);
     if (tiles.length) showTip(Math.min(hover, tiles.length - 1));
   } else {
-    bestSection.append(h('span', { class: 'cap', text: m.best }),
-      h('p', { class: 'rc-none', text: m.noTurn }));
+    bestSection.append(h('span', { class: 'cap', text: t(m.best) }),
+      h('p', { class: 'rc-none', text: t(m.noTurn) }));
   }
   detail.append(bestSection);
 
   // The fight's spells.
   const rowsMax = Math.max(1, ...measure.spellRows.map((r) => r.total), measure.othersTotal);
-  const spellSection = h('section', { 'aria-label': 'Sorts du combat' },
-    h('span', { class: 'cap', text: m.spells }));
-  if (!measure.spellRows.length && !measure.othersTotal) spellSection.append(h('p', { class: 'rc-none', text: m.noSpell }));
+  const spellSection = h('section', { 'aria-label': t(m.spells) },
+    h('span', { class: 'cap', text: t(m.spells) }));
+  if (!measure.spellRows.length && !measure.othersTotal) spellSection.append(h('p', { class: 'rc-none', text: t(m.noSpell) }));
   for (const row of measure.spellRows) {
-    const casts = `${row.casts} lancer${row.casts > 1 ? 's' : ''}`;
+    const casts = tn('recap.casts', row.casts);
     if (!row.total) {
       spellSection.append(h('div', { class: 'rc-spell-row none' },
-        h('div', { class: 'rc-spell-row-top' }, h('span', { text: row.name }), h('span', { class: 'rc-spell-row-sub', text: `${casts} · sans dégâts` }))));
+        h('div', { class: 'rc-spell-row-top' }, h('span', { text: I18N.spell(row.name) }), h('span', { class: 'rc-spell-row-sub', text: t('recap.noDamage', { casts }) }))));
       continue;
     }
     spellSection.append(h('div', { class: 'rc-spell-row' },
-      h('div', { class: 'rc-spell-row-top' }, h('span', { text: row.name }), h('span', { class: 'num', text: fmt(row.total) })),
+      h('div', { class: 'rc-spell-row-top' }, h('span', { text: I18N.spell(row.name) }), h('span', { class: 'num', text: fmt(row.total) })),
       h('span', { class: 'rc-track' }, h('span', { style: { width: `${((100 * row.total) / rowsMax).toFixed(1)}%`, background: rgb(color) } })),
-      h('span', { class: 'rc-spell-row-sub', text: `${casts} · moy. ${fmt(row.total / row.casts)} · ${pct((100 * row.crits) / row.casts)} crit.` })));
+      h('span', { class: 'rc-spell-row-sub', text: t('recap.spellSub', { casts, avg: fmt(row.total / row.casts), crit: pct((100 * row.crits) / row.casts) }) })));
   }
   if (measure.othersTotal) {
     spellSection.append(h('div', { class: 'rc-spell-row others' },
-      h('div', { class: 'rc-spell-row-top' }, h('span', { text: 'Autres' }), h('span', { class: 'num', text: fmt(measure.othersTotal) })),
+      h('div', { class: 'rc-spell-row-top' }, h('span', { text: t('recap.others') }), h('span', { class: 'num', text: fmt(measure.othersTotal) })),
       h('span', { class: 'rc-track' }, h('span', { style: { width: `${((100 * measure.othersTotal) / rowsMax).toFixed(1)}%`, background: '#5b6c74' } })),
       // What's behind it, by name: "Vol de vie 12 000 · Marque Husse 3 400".
-      h('span', { class: 'rc-spell-row-sub', text: measure.others.map((o) => `${o.label} ${fmt(o.amount)}`).join(' · ') })));
+      h('span', { class: 'rc-spell-row-sub', text: measure.others.map((o) => `${labelName(o.label)} ${fmt(o.amount)}`).join(' · ') })));
   }
   detail.append(spellSection);
 
   // Elements (who was healed / given armour, on those tabs), defence and support.
-  const elemSection = h('section', { 'aria-label': m.targets ? `${m.targets} et défense` : 'Éléments et défense' });
+  const elemSection = h('section', { 'aria-label': m.targets ? t('recap.targetsDefense', { label: t(m.targets) }) : t('recap.elementsDefense') });
   if (m.targets) {
     const targets = stats.targets[mode];
-    elemSection.append(h('span', { class: 'cap', text: m.targets }));
-    if (!targets.length) elemSection.append(h('p', { class: 'rc-none', text: 'Aucune cible connue.' }));
+    elemSection.append(h('span', { class: 'cap', text: t(m.targets) }));
+    if (!targets.length) elemSection.append(h('p', { class: 'rc-none', text: t('recap.noTarget') }));
     for (const target of targets) {
       elemSection.append(h('div', { class: 'rc-def' },
         h('span', { class: 'rc-def-label', text: target.name }),
-        h('span', { class: 'num', text: `${fmt(target.total)} · ${target.share} %` })));
+        h('span', { class: 'num', text: `${fmt(target.total)} · ${pct(target.share)}` })));
     }
   } else if (stats.elements.length) {
     elemSection.append(
-      h('span', { class: 'cap' }, 'Éléments ', h('span', { class: 'cap-note', text: '· approx.' })),
-      h('div', { class: 'rc-elems', role: 'img', 'aria-label': stats.elements.map((e) => `${e.name} ${e.share} %`).join(', ') },
+      h('span', { class: 'cap' }, `${t('recap.elements')} `, h('span', { class: 'cap-note', text: t('recap.approx') })),
+      h('div', { class: 'rc-elems', role: 'img', 'aria-label': stats.elements.map((e) => `${elementName(e.name)} ${pct(e.share)}`).join(', ') },
         stats.elements.map((e) => h('span', { style: { width: `${e.share}%`, background: e.color } }))),
       h('div', { class: 'rc-legend' }, stats.elements.map((e) => h('span', {},
-        h('span', { class: 'rc-swatch', style: { background: e.color } }), `${e.name} ${e.share} %`))));
+        h('span', { class: 'rc-swatch', style: { background: e.color } }), `${elementName(e.name)} ${pct(e.share)}`))));
   } else {
-    elemSection.append(h('span', { class: 'cap', text: 'Éléments' }), h('p', { class: 'rc-none', text: 'Aucun dégât élémentaire.' }));
+    elemSection.append(h('span', { class: 'cap', text: t('recap.elements') }), h('p', { class: 'rc-none', text: t('recap.noElement') }));
   }
   // Which foes the spells hit, and how hard (the target filter shows one alone).
   if (mode === 'dmg' && !state.target && stats.targets.dmg.length > 1) {
-    elemSection.append(h('span', { class: 'cap', style: { marginTop: '6px' } }, 'Cibles touchées ', h('span', { class: 'cap-note', text: '· sorts' })));
+    elemSection.append(h('span', { class: 'cap', style: { marginTop: '6px' } }, `${t('recap.hitTargets')} `, h('span', { class: 'cap-note', text: t('recap.bySpells') })));
     for (const target of stats.targets.dmg) {
       elemSection.append(h('div', { class: 'rc-def' },
         h('span', { class: 'rc-def-label', text: target.name }),
-        h('span', { class: 'num', text: `${fmt(target.total)} · ${target.share} %` })));
+        h('span', { class: 'num', text: `${fmt(target.total)} · ${pct(target.share)}` })));
     }
   }
-  elemSection.append(h('span', { class: 'cap', style: { marginTop: '6px' }, text: 'Défense & soutien' }));
+  elemSection.append(h('span', { class: 'cap', style: { marginTop: '6px' }, text: t('recap.defense') }));
   for (const [label, value, swatch] of [
-    ['Soins donnés', stats.heal, '#ff5c8a'], ['Armure donnée', stats.armor, '#34d27b'], ['Dégâts subis', stats.taken, '#8fa1a9'],
+    [t('recap.healGiven'), stats.heal, '#ff5c8a'], [t('recap.armorGiven'), stats.armor, '#34d27b'], [t('recap.dmgTaken'), stats.taken, '#8fa1a9'],
   ]) {
     elemSection.append(h('div', { class: 'rc-def' },
       h('span', { class: 'rc-def-label' }, h('span', { class: 'rc-swatch', style: { background: swatch } }), label),
@@ -1879,7 +1899,7 @@ async function saveFight(id) {
     await invoke('save_fight', { id });
     state.saveError = null;
   } catch (err) {
-    state.saveError = String(err);
+    state.saveError = I18N.error(err);
   }
   load();
 }
@@ -1933,7 +1953,7 @@ function knownFoes() {
   for (const fight of state.fights) {
     for (const foe of new Set(fight.foes)) counts.set(foe, (counts.get(foe) || 0) + 1);
   }
-  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr'));
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], I18N.locale));
 }
 
 function closeSuggest() {
@@ -1960,7 +1980,7 @@ function renderSuggest() {
     // Before the field loses focus (which closes the list).
     onmousedown: (event) => { event.preventDefault(); pickFoe(foe); },
   }, h('span', { class: 'rc-suggest-name' }, ...highlighted(foe)),
-  h('span', { class: 'rc-suggest-count', text: `${count} combat${count > 1 ? 's' : ''}` }))));
+  h('span', { class: 'rc-suggest-count', text: tn('recap.fightsCount', count) }))));
   suggest.hidden = false;
   search.setAttribute('aria-expanded', 'true');
   if (suggestIndex >= 0) {
@@ -2018,6 +2038,7 @@ function colourUntracked(fight) {
 
 /** `force`: redraw the page even if one of its fields has the focus. */
 async function load(force = false) {
+  await I18N.ready;
   const { fights, farm } = await invoke('get_recap');
   fights.forEach(colourUntracked);
   state.fights = fights;
@@ -2055,4 +2076,6 @@ listen('recap:changed', () => {
     load();
   }, REFRESH_MS);
 });
+// Another language: every text again (names included).
+I18N.onChange(() => render(true));
 load();

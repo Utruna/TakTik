@@ -164,6 +164,9 @@ pub struct CastEvent {
 pub enum LogEvent {
     Line(String),
     Cast(CastEvent),
+    /// The game is (now) writing in this language ("fr", "en", "es"): sent
+    /// once at start when the log's tail says it, then on every change.
+    Language(&'static str),
 }
 
 struct FileState {
@@ -196,6 +199,10 @@ pub struct WakfuCombatLogReader {
     files: HashMap<PathBuf, FileState>,
     last_emitted: Option<(String, String)>,
     last_emitted_at: i64,
+    /// The game's language, as its last message was written.
+    language: Option<&'static str>,
+    /// Not sent yet (the one read off the log's tail at start).
+    language_unsent: bool,
 }
 
 impl WakfuCombatLogReader {
@@ -207,8 +214,14 @@ impl WakfuCombatLogReader {
             files: HashMap::new(),
             last_emitted: None,
             last_emitted_at: 0,
+            language: None,
+            language_unsent: false,
         };
         for path in reader.list_log_files() {
+            if reader.language.is_none() {
+                reader.language = language_at_end(&path);
+                reader.language_unsent = reader.language.is_some();
+            }
             let state = FileState::at_end(&path);
             reader.files.insert(path, state);
         }
@@ -224,6 +237,9 @@ impl WakfuCombatLogReader {
     /// machine — so it's picked up as soon as it appears.
     pub fn scan(&mut self) -> Vec<LogEvent> {
         let mut events = Vec::new();
+        if std::mem::take(&mut self.language_unsent) {
+            events.extend(self.language.map(LogEvent::Language));
+        }
         for path in self.list_log_files() {
             self.read_incremental(&path, &mut events);
         }
@@ -306,6 +322,17 @@ impl WakfuCombatLogReader {
     }
 
     fn process_line(&mut self, line: String, events: &mut Vec<LogEvent>) {
+        if let Some(language) = crate::log_lang::language_of(&line) {
+            if self.language != Some(language) {
+                self.language = Some(language);
+                events.push(LogEvent::Language(language));
+            }
+        }
+        // A game in English: read as the French log (see log_lang).
+        let line = match crate::log_lang::to_french(&line, self.language) {
+            std::borrow::Cow::Owned(french) => french,
+            std::borrow::Cow::Borrowed(_) => line,
+        };
         let mut casts = Vec::new();
         for m in COMBAT_SPELL_CAST.captures_iter(&line) {
             let character_name = m[1].trim().to_string();
@@ -325,6 +352,19 @@ impl WakfuCombatLogReader {
         events.push(LogEvent::Line(line));
         events.extend(casts.into_iter().map(LogEvent::Cast));
     }
+}
+
+/// How much of the log's end is read at start to tell the game's language.
+const LANGUAGE_TAIL_BYTES: u64 = 256 * 1024;
+
+/// The language of the last game message in the log's tail.
+fn language_at_end(path: &Path) -> Option<&'static str> {
+    let mut file = File::open(path).ok()?;
+    let size = file_size(path);
+    file.seek(SeekFrom::Start(size.saturating_sub(LANGUAGE_TAIL_BYTES))).ok()?;
+    let mut tail = Vec::new();
+    file.read_to_end(&mut tail).ok()?;
+    String::from_utf8_lossy(&tail).lines().rev().find_map(crate::log_lang::language_of)
 }
 
 fn file_size(path: &Path) -> u64 {

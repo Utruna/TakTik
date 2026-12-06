@@ -1,3 +1,19 @@
+## v2.5.0
+
+### Taktik parle anglais
+
+Toute l'appli est maintenant disponible en anglais : réglages, assistant de démarrage, récap des combats, liste de farm, fenêtre de suivi, overlay OBS, affichage tête haute et nouveautés.
+
+- **Choisir la langue** : le petit globe à côté de **Taktik**, en haut de la barre latérale, et dès la première page de l'assistant de démarrage.
+- **Auto** (par défaut) : l'appli prend la langue de ton jeu dès qu'elle la repère dans ses logs, sinon celle de Windows. Tu peux aussi choisir le français ou l'anglais toi-même.
+- **Noms du jeu** : les objets, les sorts et les classes s'affichent sous leur nom anglais officiel, dans le récap comme dans la liste de farm et l'import de builds.
+- **Changement en direct** : changer de langue met à jour toutes les fenêtres ouvertes, sans relancer l'appli.
+- Les noms des monstres restent ceux que le jeu écrit dans ses logs.
+
+### Corrections
+
+- **OBS & diagnostic** : dans une fenêtre peu haute, la mention sur Ankama en bas de page ne passe plus par-dessus la carte **Configuration** ; la page défile.
+
 ## v2.4.3
 
 ### Les icônes de la liste de farm arrivent bien plus vite

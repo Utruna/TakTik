@@ -295,7 +295,7 @@ fn open(app: &AppHandle) {
         return;
     }
     let built = WebviewWindowBuilder::new(app, INGAME_WINDOW, WebviewUrl::External(page_url(port)))
-        .title("Taktik — tête haute")
+        .title(crate::i18n::t(app, "title.ingame"))
         .inner_size(DEFAULT_WIDTH, DEFAULT_HEIGHT)
         .transparent(true)
         .decorations(false)

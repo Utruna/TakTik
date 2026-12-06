@@ -36,6 +36,7 @@ const ASSET_PREFIX: &str = "assets/pack/";
 const SPELLS_FILE: &str = "spells.json";
 const ITEMS_FILE: &str = "items.json";
 const CRAFTS_FILE: &str = "crafts.json";
+const NAMES_FILE: &str = "names.json";
 const ITEMS_DIR: &str = "items";
 const VERSION_FILE: &str = "version.txt";
 /// The pack is a few MB; anything far bigger isn't it.
@@ -113,6 +114,16 @@ pub fn load_crafts(pack_dir: &Path) -> crate::catalog::Crafts {
         .and_then(|text| serde_json::from_str::<Value>(&text).ok())
         .unwrap_or(Value::Null);
     crate::catalog::Crafts::from_json(&value)
+}
+
+/// The cached pack's English/Spanish names: language -> { "spells": { French
+/// name: name }, "items": { … } }. Empty without a pack, or one from before
+/// names were added.
+pub fn load_names(pack_dir: &Path) -> Map<String, Value> {
+    std::fs::read_to_string(pack_dir.join(NAMES_FILE))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
 }
 
 /// The cached pack's spells: class -> spell name -> icon id, only for the
@@ -415,6 +426,10 @@ pub fn install(pack_dir: &Path, pack: &Value) -> Result<String, String> {
                 items.iter().filter(|(_, id)| id.as_u64().is_some()).map(|(n, id)| (n.clone(), id.clone())).collect();
             let items = serde_json::to_string(&items).map_err(|e| e.to_string())?;
             std::fs::write(staging.join(ITEMS_FILE), items).map_err(|e| e.to_string())?;
+        }
+        if let Some(names) = pack.get("names").filter(|n| n.is_object()) {
+            let names = serde_json::to_string(names).map_err(|e| e.to_string())?;
+            std::fs::write(staging.join(NAMES_FILE), names).map_err(|e| e.to_string())?;
         }
         if let Some(crafts) = pack.get("crafts").filter(|c| c.is_object()) {
             let crafts = serde_json::to_string(crafts).map_err(|e| e.to_string())?;

@@ -1,0 +1,2278 @@
+{
+ "common.percent": {
+  "fr": "{n} %",
+  "en": "{n}%"
+ },
+ "common.ok": {
+  "fr": "OK",
+  "en": "OK"
+ },
+ "farm.title": {
+  "fr": "Suivi du farm — Taktik",
+  "en": "Farm tracker — Taktik"
+ },
+ "farm.cap": {
+  "fr": "Farm",
+  "en": "Farm"
+ },
+ "farm.pin.on": {
+  "fr": "Toujours au premier plan",
+  "en": "Always on top"
+ },
+ "farm.pin.off": {
+  "fr": "Garder au premier plan",
+  "en": "Keep on top"
+ },
+ "farm.grid": {
+  "fr": "Objets à farmer",
+  "en": "Items to farm"
+ },
+ "farm.done": {
+  "fr": "{detail} · terminé",
+  "en": "{detail} · done"
+ },
+ "farm.progress": {
+  "fr": "{detail} · {pct}",
+  "en": "{detail} · {pct}"
+ },
+ "farm.left": {
+  "fr": "Reste : {names}",
+  "en": "Still to get: {names}"
+ },
+ "farm.empty": {
+  "fr": "Ta liste de farm est vide.",
+  "en": "Your farm list is empty."
+ },
+ "farm.choose": {
+  "fr": "Choisir des objets",
+  "en": "Pick items"
+ },
+ "whatsnew.title": {
+  "fr": "Nouveautés — Taktik",
+  "en": "What's new — Taktik"
+ },
+ "whatsnew.eyebrow": {
+  "fr": "Nouveautés",
+  "en": "What's new"
+ },
+ "whatsnew.all": {
+  "fr": "Voir tout l'historique des versions",
+  "en": "See the full version history"
+ },
+ "whatsnew.donate.title": {
+  "fr": "Ouvre la page Ko-fi dans le navigateur",
+  "en": "Opens the Ko-fi page in your browser"
+ },
+ "whatsnew.donate": {
+  "fr": "Soutenir le projet",
+  "en": "Support the project"
+ },
+ "whatsnew.close": {
+  "fr": "C'est noté",
+  "en": "Got it"
+ },
+ "whatsnew.history": {
+  "fr": "Historique des versions",
+  "en": "Version history"
+ },
+ "whatsnew.version": {
+  "fr": "Version {version}",
+  "en": "Version {version}"
+ },
+ "whatsnew.none": {
+  "fr": "Pas de notes pour cette version.",
+  "en": "No notes for this version."
+ },
+ "whatsnew.frenchOnly": {
+  "fr": "",
+  "en": "These notes are only available in French."
+ },
+ "settings.title": {
+  "fr": "Réglages — Taktik",
+  "en": "Settings — Taktik"
+ },
+ "settings.nav": {
+  "fr": "Sections des réglages",
+  "en": "Settings sections"
+ },
+ "nav.heroes": {
+  "fr": "Héros",
+  "en": "Heroes"
+ },
+ "nav.display": {
+  "fr": "Affichage",
+  "en": "Display"
+ },
+ "nav.obs": {
+  "fr": "OBS &amp; diagnostic",
+  "en": "OBS &amp; diagnostics"
+ },
+ "nav.recap": {
+  "fr": "Récap des combats",
+  "en": "Fight recap"
+ },
+ "nav.recapNew": {
+  "fr": "nouveau",
+  "en": "new"
+ },
+ "nav.farm": {
+  "fr": "Liste de farm",
+  "en": "Farm list"
+ },
+ "side.status": {
+  "fr": "État",
+  "en": "Status"
+ },
+ "side.logs": {
+  "fr": "Logs Wakfu",
+  "en": "Wakfu logs"
+ },
+ "side.wizard": {
+  "fr": "Relancer l'assistant",
+  "en": "Run the setup assistant again"
+ },
+ "side.changelog": {
+  "fr": "Nouveautés et historique",
+  "en": "What's new & history"
+ },
+ "side.donate.title": {
+  "fr": "Ouvre la page Ko-fi dans le navigateur",
+  "en": "Opens the Ko-fi page in your browser"
+ },
+ "side.donate": {
+  "fr": "Soutenir le projet",
+  "en": "Support the project"
+ },
+ "side.version.title": {
+  "fr": "Voir les nouveautés",
+  "en": "See what's new"
+ },
+ "side.updateCheck": {
+  "fr": "Vérifier les mises à jour",
+  "en": "Check for updates"
+ },
+ "heroes.title": {
+  "fr": "Héros suivis",
+  "en": "Tracked heroes"
+ },
+ "heroes.lead": {
+  "fr": "Seuls les sorts des héros actifs apparaissent sur l'overlay.",
+  "en": "Only the active heroes' spells show on the overlay."
+ },
+ "heroes.add": {
+  "fr": "Ajouter un héros",
+  "en": "Add a hero"
+ },
+ "display.lead": {
+  "fr": "Chaque réglage s'applique tout de suite à l'overlay.",
+  "en": "Every setting applies to the overlay right away."
+ },
+ "display.layout": {
+  "fr": "Disposition",
+  "en": "Layout"
+ },
+ "display.layout.help": {
+  "fr": "Le carré plein = le sort le plus récent.",
+  "en": "The filled square = the latest spell."
+ },
+ "display.side": {
+  "fr": "Position de l'icône de classe",
+  "en": "Class icon position"
+ },
+ "display.side.left": {
+  "fr": "À gauche",
+  "en": "Left"
+ },
+ "display.side.right": {
+  "fr": "À droite",
+  "en": "Right"
+ },
+ "display.iconSize": {
+  "fr": "Taille des icônes",
+  "en": "Icon size"
+ },
+ "display.iconSize.help": {
+  "fr": "Icônes natives en 32 px : au-delà, rendu volontairement pixelisé.",
+  "en": "Icons are 32 px natively: bigger, they're deliberately pixelated."
+ },
+ "display.lifetime": {
+  "fr": "Durée d'affichage d'un sort",
+  "en": "How long a spell stays on screen"
+ },
+ "display.maxVisible": {
+  "fr": "Nombre max de sorts visibles",
+  "en": "Max spells shown at once"
+ },
+ "common.decrease": {
+  "fr": "Diminuer",
+  "en": "Decrease"
+ },
+ "common.increase": {
+  "fr": "Augmenter",
+  "en": "Increase"
+ },
+ "display.damage": {
+  "fr": "Compteur de dégâts",
+  "en": "Damage counter"
+ },
+ "display.damage.mode": {
+  "fr": "Ce que compte le compteur",
+  "en": "What the counter adds up"
+ },
+ "display.damage.turn": {
+  "fr": "Du tour",
+  "en": "Turn"
+ },
+ "display.damage.fight": {
+  "fr": "Du combat",
+  "en": "Fight"
+ },
+ "display.damage.help": {
+  "fr": "Dégâts infligés depuis le premier sort du tour, ou depuis le début du combat pour chaque héros, avec à côté les soins et l'armure qu'il a donnés (masqués tant qu'ils valent 0). À côté de l'icône de classe (dessous en vertical). Basculable aussi en jeu, depuis la barre de l'affichage tête haute.",
+  "en": "Damage dealt since the turn's first spell, or since the start of the fight, for each hero, with the heals and armor they gave next to it (hidden while at 0). Next to the class icon (below it in vertical layouts). Can also be switched in game, from the heads-up display's bar."
+ },
+ "display.obs": {
+  "fr": "Overlay OBS",
+  "en": "OBS overlay"
+ },
+ "display.obs.help": {
+  "fr": "Éteint, la source OBS n'affiche plus rien, sans avoir à la retirer de ta scène. L'affichage tête haute n'est pas concerné.",
+  "en": "Off, the OBS source shows nothing, without having to remove it from your scene. The heads-up display isn't affected."
+ },
+ "display.ingame": {
+  "fr": "Affichage tête haute (sans OBS)",
+  "en": "Heads-up display (no OBS)"
+ },
+ "display.tuto": {
+  "fr": "Tuto",
+  "en": "Guide"
+ },
+ "display.ingame.help": {
+  "fr": "L'overlay directement par-dessus Wakfu, les clics passent au travers sauf sur sa barre : la poignée pour le déplacer, Tour / Combat et le récap. Wakfu doit être en fenêtré ou plein écran fenêtré.",
+  "en": "The overlay right on top of Wakfu. Clicks go through it except on its bar: the handle to move it, Turn / Fight and the recap. Wakfu must be windowed or borderless fullscreen."
+ },
+ "display.ingame.onlyWakfu": {
+  "fr": "Seulement quand Wakfu est au premier plan",
+  "en": "Only when Wakfu is in the foreground"
+ },
+ "display.ingame.onlyWakfu.unavailable": {
+  "fr": "Indisponible dans cette session (Wayland sans XWayland) : l'overlay reste affiché par-dessus tout.",
+  "en": "Unavailable in this session (Wayland without XWayland): the overlay stays on top of everything."
+ },
+ "display.preview.section": {
+  "fr": "Aperçu de l'overlay",
+  "en": "Overlay preview"
+ },
+ "display.preview": {
+  "fr": "Aperçu",
+  "en": "Preview"
+ },
+ "display.preview.corner": {
+  "fr": "coin haut-droit d'OBS",
+  "en": "OBS top-right corner"
+ },
+ "overlay.turn": {
+  "fr": "Tour",
+  "en": "Turn"
+ },
+ "display.obsSource": {
+  "fr": "Source navigateur OBS",
+  "en": "OBS browser source"
+ },
+ "common.copy": {
+  "fr": "Copier",
+  "en": "Copy"
+ },
+ "display.previewToObs": {
+  "fr": "Envoyer aussi ces sorts factices à OBS",
+  "en": "Also send these sample spells to OBS"
+ },
+ "obs.lastCast": {
+  "fr": "Dernier sort détecté",
+  "en": "Last spell detected"
+ },
+ "obs.add": {
+  "fr": "Ajouter l'overlay dans OBS",
+  "en": "Add the overlay to OBS"
+ },
+ "obs.method": {
+  "fr": "Méthode",
+  "en": "Method"
+ },
+ "obs.method.url": {
+  "fr": "Lien local · recommandé",
+  "en": "Local link · recommended"
+ },
+ "obs.method.file": {
+  "fr": "Fichier local",
+  "en": "Local file"
+ },
+ "obs.url.step1": {
+  "fr": "Dans OBS, ajoute une source <strong>Navigateur</strong>.",
+  "en": "In OBS, add a <strong>Browser</strong> source."
+ },
+ "obs.url.step2": {
+  "fr": "Laisse « Fichier local » décoché et colle ce lien dans <strong>URL</strong>.",
+  "en": "Leave “Local file” unchecked and paste this link into <strong>URL</strong>."
+ },
+ "obs.size.step": {
+  "fr": "Taille : <span class=\"mono white obs-size-inline\"></span> (voir Affichage).",
+  "en": "Size: <span class=\"mono white obs-size-inline\"></span> (see Display)."
+ },
+ "obs.url.help": {
+  "fr": "Si OBS démarre avant l'application, actualise la source (ou active « {boot} »).",
+  "en": "If OBS starts before the app, refresh the source (or turn on “{boot}”)."
+ },
+ "obs.file.show": {
+  "fr": "Afficher le fichier dans l'explorateur",
+  "en": "Show the file in Explorer"
+ },
+ "obs.file.help": {
+  "fr": "Fonctionne même si OBS démarre avant l'application.",
+  "en": "Works even if OBS starts before the app."
+ },
+ "config.title": {
+  "fr": "Configuration",
+  "en": "Setup"
+ },
+ "config.logsDir": {
+  "fr": "Dossier de logs surveillé",
+  "en": "Logs folder watched"
+ },
+ "common.browse": {
+  "fr": "Parcourir",
+  "en": "Browse"
+ },
+ "config.pack": {
+  "fr": "Pack d'icônes et d'objets",
+  "en": "Icon and item pack"
+ },
+ "config.port": {
+  "fr": "Port de l'overlay",
+  "en": "Overlay port"
+ },
+ "config.boot": {
+  "fr": "Lancer avec Windows (zone de notification)",
+  "en": "Start with Windows (in the tray)"
+ },
+ "config.boot.unavailable": {
+  "fr": "Indisponible en développement (build non packagé).",
+  "en": "Unavailable in development (unpackaged build)."
+ },
+ "activity.title": {
+  "fr": "<span class=\"dot ok\"></span>Activité en temps réel",
+  "en": "<span class=\"dot ok\"></span>Live activity"
+ },
+ "activity.clear": {
+  "fr": "Effacer",
+  "en": "Clear"
+ },
+ "activity.shown": {
+  "fr": "<span class=\"dot ok\"></span>affiché",
+  "en": "<span class=\"dot ok\"></span>shown"
+ },
+ "activity.ignored": {
+  "fr": "<span class=\"dot muted\"></span>ignoré",
+  "en": "<span class=\"dot muted\"></span>ignored"
+ },
+ "activity.error": {
+  "fr": "<span class=\"dot err square\"></span>erreur",
+  "en": "<span class=\"dot err square\"></span>error"
+ },
+ "wizard.title": {
+  "fr": "Prêt en quatre étapes",
+  "en": "Ready in four steps"
+ },
+ "wizard.lead": {
+  "fr": "Tout reste modifiable ensuite dans les réglages.",
+  "en": "Everything can be changed later in the settings."
+ },
+ "wizard.skip": {
+  "fr": "Passer, je configure moi-même",
+  "en": "Skip, I'll set it up myself"
+ },
+ "wizard.step1": {
+  "fr": "Étape 1 sur 4",
+  "en": "Step 1 of 4"
+ },
+ "wizard.step1.title": {
+  "fr": "Quel personnage suivre ?",
+  "en": "Which character should be tracked?"
+ },
+ "wizard.name": {
+  "fr": "Nom exact du personnage en jeu",
+  "en": "The character's exact in-game name"
+ },
+ "wizard.name.placeholder": {
+  "fr": "ex. Lueur Ocre",
+  "en": "e.g. Lueur Ocre"
+ },
+ "wizard.class": {
+  "fr": "Classe",
+  "en": "Class"
+ },
+ "wizard.step2": {
+  "fr": "Étape 2 sur 4",
+  "en": "Step 2 of 4"
+ },
+ "wizard.step2.title": {
+  "fr": "Tu streames ou tu joues ?",
+  "en": "Do you stream or just play?"
+ },
+ "wizard.step2.lead": {
+  "fr": "Choisis où afficher tes sorts. Les deux peuvent marcher en même temps, et tu peux changer d'avis quand tu veux dans les réglages.",
+  "en": "Choose where your spells show. Both can work at the same time, and you can change your mind anytime in the settings."
+ },
+ "wizard.modes": {
+  "fr": "Où afficher les sorts",
+  "en": "Where to show the spells"
+ },
+ "wizard.mode.obs": {
+  "fr": "Mode streamer",
+  "en": "Streamer mode"
+ },
+ "wizard.mode.obs.text": {
+  "fr": "Tes sorts apparaissent sur ton stream, dans une source navigateur d'<strong>OBS</strong>.",
+  "en": "Your spells show on your stream, in an <strong>OBS</strong> browser source."
+ },
+ "wizard.mode.hud": {
+  "fr": "Mode joueur",
+  "en": "Player mode"
+ },
+ "wizard.mode.hud.text": {
+  "fr": "Tes sorts apparaissent <strong>par-dessus Wakfu</strong>, sur ton écran. Pas besoin d'OBS.",
+  "en": "Your spells show <strong>on top of Wakfu</strong>, on your screen. No OBS needed."
+ },
+ "wizard.step3": {
+  "fr": "Étape 3 sur 4",
+  "en": "Step 3 of 4"
+ },
+ "wizard.obs.title": {
+  "fr": "Ajoute l'overlay dans OBS",
+  "en": "Add the overlay to OBS"
+ },
+ "wizard.obs.step1": {
+  "fr": "Dans OBS, clique sur <strong>+</strong> dans Sources et choisis <strong>Navigateur</strong>.",
+  "en": "In OBS, click <strong>+</strong> under Sources and pick <strong>Browser</strong>."
+ },
+ "wizard.obs.step2": {
+  "fr": "Laisse « Fichier local » décoché et colle ce lien dans <strong>URL</strong> :",
+  "en": "Leave “Local file” unchecked and paste this link into <strong>URL</strong>:"
+ },
+ "wizard.obs.step3": {
+  "fr": "Largeur <span class=\"mono\" id=\"wz-w\"></span>, hauteur <span class=\"mono\" id=\"wz-h\"></span>, puis valide.",
+  "en": "Width <span class=\"mono\" id=\"wz-w\"></span>, height <span class=\"mono\" id=\"wz-h\"></span>, then confirm."
+ },
+ "hud.title": {
+  "fr": "L'affichage tête haute",
+  "en": "The heads-up display"
+ },
+ "wizard.hud.lead": {
+  "fr": "L'overlay s'affiche directement par-dessus Wakfu, en haut à droite de ton écran principal. Voici comment t'en servir.",
+  "en": "The overlay shows right on top of Wakfu, at the top right of your main screen. Here's how to use it."
+ },
+ "wizard.hud.enabled": {
+  "fr": "Affichage tête haute activé",
+  "en": "Heads-up display on"
+ },
+ "wizard.step4": {
+  "fr": "Étape 4 sur 4",
+  "en": "Step 4 of 4"
+ },
+ "wizard.test.title": {
+  "fr": "Vérifie que tout s'affiche",
+  "en": "Check that everything shows"
+ },
+ "wizard.test": {
+  "fr": "Envoyer un sort de test",
+  "en": "Send a test spell"
+ },
+ "common.back": {
+  "fr": "Retour",
+  "en": "Back"
+ },
+ "common.continue": {
+  "fr": "Continuer",
+  "en": "Continue"
+ },
+ "common.finish": {
+  "fr": "Terminer",
+  "en": "Finish"
+ },
+ "common.close": {
+  "fr": "Fermer",
+  "en": "Close"
+ },
+ "hud.ok": {
+  "fr": "C'est compris",
+  "en": "Got it"
+ },
+ "hud.scene": {
+  "fr": "Ton écran de jeu",
+  "en": "Your game screen"
+ },
+ "overlay.fight": {
+  "fr": "Combat",
+  "en": "Fight"
+ },
+ "hud.recap": {
+  "fr": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v18h18\"/><path d=\"M7 15v-4\"/><path d=\"M12 15V7\"/><path d=\"M17 15v-6\"/></svg>Récap<b class=\"tuto-pin\">3</b>",
+  "en": "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v18h18\"/><path d=\"M7 15v-4\"/><path d=\"M12 15V7\"/><path d=\"M17 15v-6\"/></svg>Recap<b class=\"tuto-pin\">3</b>"
+ },
+ "hud.step1": {
+  "fr": "<strong>La poignée</strong> : maintiens le clic dessus et fais glisser pour placer l'affichage où tu veux. L'appli retient l'emplacement.",
+  "en": "<strong>The handle</strong>: hold the click on it and drag to put the display where you want. The app remembers the spot."
+ },
+ "hud.step2": {
+  "fr": "<strong>Tour / Combat</strong> : le compteur montre les dégâts du tour, ou le cumul du combat pour chaque héros. À côté, en rose et en vert, les soins et l'armure qu'il a donnés.",
+  "en": "<strong>Turn / Fight</strong>: the counter shows the turn's damage, or the fight's total for each hero. Next to it, in pink and green, the heals and armor they gave."
+ },
+ "hud.step3": {
+  "fr": "<strong>Récap</strong> : ouvre le récap des combats (dégâts, soins, meilleur tour…).",
+  "en": "<strong>Recap</strong>: opens the fight recap (damage, heals, best turn…)."
+ },
+ "hud.note1": {
+  "fr": "Le reste de la fenêtre laisse passer tes clics vers Wakfu : seule la barre capte la souris.",
+  "en": "The rest of the window lets your clicks through to Wakfu: only the bar catches the mouse."
+ },
+ "hud.note2": {
+  "fr": "Wakfu doit être en <strong>fenêtré</strong> ou <strong>plein écran fenêtré</strong> : en plein écran exclusif, rien ne peut s'afficher par-dessus.",
+  "en": "Wakfu must be <strong>windowed</strong> or <strong>borderless fullscreen</strong>: in exclusive fullscreen, nothing can show on top of it."
+ },
+ "hud.note3": {
+  "fr": "Par défaut, il ne s'affiche que quand Wakfu est au premier plan (réglable dans la page Affichage).",
+  "en": "By default, it only shows while Wakfu is in the foreground (can be changed on the Display page)."
+ },
+ "common.undo": {
+  "fr": "Annuler",
+  "en": "Undo"
+ },
+ "obs.file.step2": {
+  "fr": "Coche <strong>Fichier local</strong>, clique sur <strong>Parcourir</strong> et colle ce chemin dans le champ <strong>Nom du fichier</strong> (pas dans la barre d'adresse en haut).",
+  "en": "Check <strong>Local file</strong>, click <strong>Browse</strong> and paste this path into the <strong>File name</strong> field (not the address bar at the top)."
+ },
+ "class.feca": {
+  "fr": "Féca",
+  "en": "Feca"
+ },
+ "class.osamodas": {
+  "fr": "Osamodas",
+  "en": "Osamodas"
+ },
+ "class.enutrof": {
+  "fr": "Enutrof",
+  "en": "Enutrof"
+ },
+ "class.sram": {
+  "fr": "Sram",
+  "en": "Sram"
+ },
+ "class.xelor": {
+  "fr": "Xélor",
+  "en": "Xelor"
+ },
+ "class.ecaflip": {
+  "fr": "Ecaflip",
+  "en": "Ecaflip"
+ },
+ "class.eniripsa": {
+  "fr": "Eniripsa",
+  "en": "Eniripsa"
+ },
+ "class.iop": {
+  "fr": "Iop",
+  "en": "Iop"
+ },
+ "class.cra": {
+  "fr": "Cra",
+  "en": "Cra"
+ },
+ "class.sadida": {
+  "fr": "Sadida",
+  "en": "Sadida"
+ },
+ "class.sacrieur": {
+  "fr": "Sacrieur",
+  "en": "Sacrier"
+ },
+ "class.pandawa": {
+  "fr": "Pandawa",
+  "en": "Pandawa"
+ },
+ "class.roublard": {
+  "fr": "Roublard",
+  "en": "Rogue"
+ },
+ "class.zobal": {
+  "fr": "Zobal",
+  "en": "Masqueraider"
+ },
+ "class.ouginak": {
+  "fr": "Ouginak",
+  "en": "Ouginak"
+ },
+ "class.steamer": {
+  "fr": "Steamer",
+  "en": "Foggernaut"
+ },
+ "class.eliotrope": {
+  "fr": "Eliotrope",
+  "en": "Eliotrope"
+ },
+ "class.huppermage": {
+  "fr": "Huppermage",
+  "en": "Huppermage"
+ },
+ "class.bellaphone": {
+  "fr": "Bellaphone",
+  "en": "Bellaphone"
+ },
+ "layout.horizontal": {
+  "fr": "Horizontal",
+  "en": "Horizontal"
+ },
+ "layout.vertical": {
+  "fr": "Vertical",
+  "en": "Vertical"
+ },
+ "layout.lr": {
+  "fr": "gauche → droite",
+  "en": "left → right"
+ },
+ "layout.rl": {
+  "fr": "droite → gauche",
+  "en": "right → left"
+ },
+ "layout.tb": {
+  "fr": "haut → bas",
+  "en": "top → bottom"
+ },
+ "layout.bt": {
+  "fr": "bas → haut",
+  "en": "bottom → top"
+ },
+ "platform.windows.boot": {
+  "fr": "Lancer avec Windows",
+  "en": "Start with Windows"
+ },
+ "platform.windows.bootWhere": {
+  "fr": "zone de notification",
+  "en": "in the tray"
+ },
+ "platform.windows.reveal": {
+  "fr": "Afficher le fichier dans l'explorateur",
+  "en": "Show the file in Explorer"
+ },
+ "platform.macos.boot": {
+  "fr": "Lancer à l'ouverture de session",
+  "en": "Open at login"
+ },
+ "platform.macos.bootWhere": {
+  "fr": "barre des menus",
+  "en": "in the menu bar"
+ },
+ "platform.macos.reveal": {
+  "fr": "Afficher le fichier dans le Finder",
+  "en": "Show the file in Finder"
+ },
+ "platform.linux.boot": {
+  "fr": "Lancer à l'ouverture de session",
+  "en": "Start at login"
+ },
+ "platform.linux.bootWhere": {
+  "fr": "zone de notification",
+  "en": "in the tray"
+ },
+ "platform.linux.reveal": {
+  "fr": "Afficher le fichier dans le gestionnaire de fichiers",
+  "en": "Show the file in the file manager"
+ },
+ "time.none": {
+  "fr": "aucun pour l'instant",
+  "en": "none yet"
+ },
+ "time.secondsAgo": {
+  "fr": "il y a {n} s",
+  "en": "{n} s ago"
+ },
+ "time.minutesAgo": {
+  "fr": "il y a {n} min",
+  "en": "{n} min ago"
+ },
+ "time.hoursAgo": {
+  "fr": "il y a {n} h",
+  "en": "{n} h ago"
+ },
+ "common.copied": {
+  "fr": "Copié",
+  "en": "Copied"
+ },
+ "common.copyFailed": {
+  "fr": "Impossible de copier.",
+  "en": "Couldn't copy."
+ },
+ "common.edit": {
+  "fr": "Modifier",
+  "en": "Edit"
+ },
+ "common.remove": {
+  "fr": "Retirer",
+  "en": "Remove"
+ },
+ "common.choose": {
+  "fr": "Choisir…",
+  "en": "Choose…"
+ },
+ "common.cancel": {
+  "fr": "Annuler",
+  "en": "Cancel"
+ },
+ "common.add": {
+  "fr": "Ajouter",
+  "en": "Add"
+ },
+ "common.done": {
+  "fr": "Terminé",
+  "en": "Done"
+ },
+ "heroes.unknownClass": {
+  "fr": "Classe inconnue",
+  "en": "Unknown class"
+ },
+ "heroes.track": {
+  "fr": "Suivre {name}",
+  "en": "Track {name}"
+ },
+ "heroes.tracked": {
+  "fr": "suivi",
+  "en": "tracked"
+ },
+ "heroes.paused": {
+  "fr": "en pause",
+  "en": "paused"
+ },
+ "heroes.test.title": {
+  "fr": "Envoyer un sort factice de ce héros à l'overlay",
+  "en": "Send a sample spell from this hero to the overlay"
+ },
+ "heroes.test": {
+  "fr": "Tester",
+  "en": "Test"
+ },
+ "heroes.edit": {
+  "fr": "Modifier {name}",
+  "en": "Edit {name}"
+ },
+ "heroes.remove": {
+  "fr": "Retirer {name}",
+  "en": "Remove {name}"
+ },
+ "heroes.color.aria": {
+  "fr": "Couleur {color}",
+  "en": "Color {color}"
+ },
+ "heroes.color.custom": {
+  "fr": "Couleur personnalisée",
+  "en": "Custom color"
+ },
+ "heroes.color": {
+  "fr": "Couleur",
+  "en": "Color"
+ },
+ "heroes.error.name": {
+  "fr": "Indique le nom exact du personnage.",
+  "en": "Enter the character's exact name."
+ },
+ "heroes.error.class": {
+  "fr": "Choisis une classe.",
+  "en": "Pick a class."
+ },
+ "heroes.error.exists": {
+  "fr": "Ce nom de personnage existe déjà.",
+  "en": "This character name is already there."
+ },
+ "heroes.name": {
+  "fr": "Nom du personnage (exact, comme dans les logs)",
+  "en": "Character name (exact, as in the logs)"
+ },
+ "heroes.removed": {
+  "fr": "« {name} » a été retiré de la liste.",
+  "en": "“{name}” was removed from the list."
+ },
+ "heroes.empty": {
+  "fr": "Aucun personnage pour l'instant — ajoute le tien avec « Ajouter un héros » (nom exact en jeu).",
+  "en": "No character yet — add yours with “Add a hero” (exact in-game name)."
+ },
+ "display.ingame.offline": {
+  "fr": "L'overlay est hors ligne : change le port dans OBS & diagnostic.",
+  "en": "The overlay is offline: change the port in OBS & diagnostics."
+ },
+ "diag.logs.found": {
+  "fr": "Dossier trouvé",
+  "en": "Folder found"
+ },
+ "diag.logs.missing": {
+  "fr": "Dossier introuvable",
+  "en": "Folder not found"
+ },
+ "side.logs.found": {
+  "fr": "trouvés",
+  "en": "found"
+ },
+ "side.logs.missing": {
+  "fr": "introuvables",
+  "en": "not found"
+ },
+ "diag.obs.offline": {
+  "fr": "Overlay hors ligne",
+  "en": "Overlay offline"
+ },
+ "side.obs.down": {
+  "fr": "overlay HS",
+  "en": "overlay down"
+ },
+ "diag.obs.clients.one": {
+  "fr": "Overlay · {n} client",
+  "en": "Overlay · {n} client"
+ },
+ "diag.obs.clients.other": {
+  "fr": "Overlay · {n} clients",
+  "en": "Overlay · {n} clients"
+ },
+ "diag.obs.connected": {
+  "fr": "OBS connecté",
+  "en": "OBS connected"
+ },
+ "diag.obs.notConnected": {
+  "fr": "OBS non connecté",
+  "en": "OBS not connected"
+ },
+ "side.obs.connected": {
+  "fr": "connecté",
+  "en": "connected"
+ },
+ "side.obs.notConnected": {
+  "fr": "non connecté",
+  "en": "not connected"
+ },
+ "obs.loader.unavailable": {
+  "fr": "indisponible (écriture impossible)",
+  "en": "unavailable (couldn't write it)"
+ },
+ "obs.offline": {
+  "fr": "L'overlay est hors ligne ({error}) : change le port ci-dessous.",
+  "en": "The overlay is offline ({error}): change the port below."
+ },
+ "config.port.invalid": {
+  "fr": "Port invalide.",
+  "en": "Invalid port."
+ },
+ "config.port.changed": {
+  "fr": "Port changé — pense à mettre à jour l'URL dans OBS.",
+  "en": "Port changed — remember to update the URL in OBS."
+ },
+ "config.logsDir.invalid": {
+  "fr": "Chemin invalide.",
+  "en": "Invalid path."
+ },
+ "config.logsDir.changed": {
+  "fr": "Dossier de logs changé.",
+  "en": "Logs folder changed."
+ },
+ "activity.kind.error": {
+  "fr": "erreur",
+  "en": "error"
+ },
+ "activity.kind.shown": {
+  "fr": "affiché",
+  "en": "shown"
+ },
+ "activity.kind.test": {
+  "fr": "test",
+  "en": "test"
+ },
+ "activity.kind.ignored": {
+  "fr": "ignoré",
+  "en": "ignored"
+ },
+ "activity.noIcon": {
+  "fr": "{cast} — sort sans icône connue",
+  "en": "{cast} — no known icon for this spell"
+ },
+ "activity.paused": {
+  "fr": "{name} · héros en pause",
+  "en": "{name} · hero paused"
+ },
+ "activity.untracked": {
+  "fr": "{name} · personnage non suivi",
+  "en": "{name} · character not tracked"
+ },
+ "activity.waiting": {
+  "fr": "En attente d'un sort détecté dans les logs…",
+  "en": "Waiting for a spell in the logs…"
+ },
+ "update.checking": {
+  "fr": "Recherche…",
+  "en": "Checking…"
+ },
+ "update.available": {
+  "fr": "v{version} disponible",
+  "en": "v{version} available"
+ },
+ "update.upToDate": {
+  "fr": "À jour",
+  "en": "Up to date"
+ },
+ "update.downloading": {
+  "fr": "Téléchargement {n} %",
+  "en": "Downloading {n}%"
+ },
+ "update.downloaded": {
+  "fr": "v{version} prête — redémarre",
+  "en": "v{version} ready — restart"
+ },
+ "update.error": {
+  "fr": "Erreur de vérification",
+  "en": "Check failed"
+ },
+ "legal.note": {
+  "fr": "Application non officielle, non affiliée à Ankama. WAKFU est une marque d’Ankama. Les illustrations et données du jeu restent sa propriété.",
+  "en": "Unofficial app, not affiliated with Ankama. WAKFU is a trademark of Ankama. The game's artwork and data remain its property."
+ },
+ "pack.busy": {
+  "fr": "téléchargement en cours…",
+  "en": "downloading…"
+ },
+ "pack.failedWithVersion": {
+  "fr": "version {version} · la mise à jour a échoué, nouvel essai bientôt",
+  "en": "version {version} · the update failed, trying again soon"
+ },
+ "pack.failed": {
+  "fr": "pas encore téléchargé : le téléchargement a échoué, nouvel essai bientôt",
+  "en": "not downloaded yet: the download failed, trying again soon"
+ },
+ "pack.noItems": {
+  "fr": "objets pas encore téléchargés",
+  "en": "items not downloaded yet"
+ },
+ "pack.version": {
+  "fr": "version {version}",
+  "en": "version {version}"
+ },
+ "pack.upToDate": {
+  "fr": "version {version} · à jour",
+  "en": "version {version} · up to date"
+ },
+ "wizard.label.hero": {
+  "fr": "Ton personnage",
+  "en": "Your character"
+ },
+ "wizard.label.mode": {
+  "fr": "Stream ou jeu",
+  "en": "Stream or play"
+ },
+ "wizard.label.hud": {
+  "fr": "Affichage tête haute",
+  "en": "Heads-up display"
+ },
+ "wizard.label.obs": {
+  "fr": "Ajouter à OBS",
+  "en": "Add to OBS"
+ },
+ "wizard.label.test": {
+  "fr": "Tester",
+  "en": "Test"
+ },
+ "wizard.obs.connected": {
+  "fr": "OBS est connecté à l’overlay.",
+  "en": "OBS is connected to the overlay."
+ },
+ "wizard.obs.waiting": {
+  "fr": "En attente de la connexion d’OBS…",
+  "en": "Waiting for OBS to connect…"
+ },
+ "wizard.check.hero": {
+  "fr": "Personnage ajouté",
+  "en": "Character added"
+ },
+ "wizard.check.noHero": {
+  "fr": "Aucun personnage ajouté",
+  "en": "No character added"
+ },
+ "wizard.check.hudOn": {
+  "fr": "Affichage tête haute activé",
+  "en": "Heads-up display on"
+ },
+ "wizard.check.hudOff": {
+  "fr": "Affichage tête haute pas activé",
+  "en": "Heads-up display not on"
+ },
+ "wizard.check.obsOn": {
+  "fr": "OBS connecté à l’overlay",
+  "en": "OBS connected to the overlay"
+ },
+ "wizard.check.obsOff": {
+  "fr": "OBS pas encore connecté",
+  "en": "OBS not connected yet"
+ },
+ "wizard.check.tested": {
+  "fr": "Sort de test envoyé",
+  "en": "Test spell sent"
+ },
+ "wizard.check.notTested": {
+  "fr": "Sort de test pas encore envoyé",
+  "en": "Test spell not sent yet"
+ },
+ "wizard.test.lead.hud": {
+  "fr": "Envoie un sort factice : il apparaît en haut à droite de ton écran.",
+  "en": "Send a sample spell: it shows at the top right of your screen."
+ },
+ "wizard.test.lead.obs": {
+  "fr": "Envoie un sort factice, puis regarde ta scène OBS.",
+  "en": "Send a sample spell, then look at your OBS scene."
+ },
+ "wizard.error.name": {
+  "fr": "Indique le nom exact de ton personnage.",
+  "en": "Enter your character's exact name."
+ },
+ "wizard.error.class": {
+  "fr": "Choisis sa classe.",
+  "en": "Pick its class."
+ },
+ "wizard.error.mode": {
+  "fr": "Choisis un des deux modes.",
+  "en": "Pick one of the two modes."
+ },
+ "lang.auto": {
+  "fr": "Auto (langue du jeu)",
+  "en": "Auto (game language)"
+ },
+ "lang.auto.game": {
+  "fr": "Auto — jeu en {game}",
+  "en": "Auto — game in {game}"
+ },
+ "lang.name.fr": {
+  "fr": "français",
+  "en": "French"
+ },
+ "lang.name.en": {
+  "fr": "anglais",
+  "en": "English"
+ },
+ "lang.name.es": {
+  "fr": "espagnol",
+  "en": "Spanish"
+ },
+ "element.fire": {
+  "fr": "Feu",
+  "en": "Fire"
+ },
+ "element.water": {
+  "fr": "Eau",
+  "en": "Water"
+ },
+ "element.earth": {
+  "fr": "Terre",
+  "en": "Earth"
+ },
+ "element.air": {
+  "fr": "Air",
+  "en": "Air"
+ },
+ "element.neutral": {
+  "fr": "Neutre",
+  "en": "Neutral"
+ },
+ "element.light": {
+  "fr": "Lumière",
+  "en": "Light"
+ },
+ "element.stasis": {
+  "fr": "Stasis",
+  "en": "Stasis"
+ },
+ "recap.others": {
+  "fr": "Autres",
+  "en": "Others"
+ },
+ "recap.label.armor": {
+  "fr": "Armure",
+  "en": "Armor"
+ },
+ "recap.label.heal": {
+  "fr": "Soins",
+  "en": "Heals"
+ },
+ "recap.label.lifesteal": {
+  "fr": "Vol de vie",
+  "en": "Health Steal"
+ },
+ "recap.tab.dmg": {
+  "fr": "Dégâts",
+  "en": "Damage"
+ },
+ "recap.tab.heal": {
+  "fr": "Soins",
+  "en": "Heals"
+ },
+ "recap.tab.armor": {
+  "fr": "Armure",
+  "en": "Armor"
+ },
+ "recap.tab.taken": {
+  "fr": "Subis",
+  "en": "Taken"
+ },
+ "recap.first": {
+  "fr": "Premier",
+  "en": "First"
+ },
+ "recap.bestTurn": {
+  "fr": "Meilleur tour",
+  "en": "Best turn"
+ },
+ "recap.dmg.units": {
+  "fr": "coups",
+  "en": "hits"
+ },
+ "recap.dmg.none": {
+  "fr": "Aucun dégât",
+  "en": "No damage"
+ },
+ "recap.dmg.bestOfFight": {
+  "fr": "Meilleur tour du combat",
+  "en": "Best turn of the fight"
+ },
+ "recap.dmg.spells": {
+  "fr": "Sorts du combat",
+  "en": "Spells of the fight"
+ },
+ "recap.dmg.noTurn": {
+  "fr": "Aucun tour joué.",
+  "en": "No turn played."
+ },
+ "recap.dmg.noSpell": {
+  "fr": "Aucun dégât.",
+  "en": "No damage."
+ },
+ "recap.heal.units": {
+  "fr": "soins",
+  "en": "heals"
+ },
+ "recap.heal.none": {
+  "fr": "Aucun soin",
+  "en": "No heal"
+ },
+ "recap.heal.best": {
+  "fr": "Meilleur tour de soins",
+  "en": "Best healing turn"
+ },
+ "recap.heal.spells": {
+  "fr": "Soins du combat",
+  "en": "Heals of the fight"
+ },
+ "recap.heal.noTurn": {
+  "fr": "Aucun soin pendant ses tours.",
+  "en": "No heal during their turns."
+ },
+ "recap.heal.noSpell": {
+  "fr": "Aucun soin.",
+  "en": "No heal."
+ },
+ "recap.heal.targets": {
+  "fr": "Cibles soignées",
+  "en": "Healed targets"
+ },
+ "recap.heal.kind": {
+  "fr": "sorts de soin",
+  "en": "healing spells"
+ },
+ "recap.armor.units": {
+  "fr": "armures",
+  "en": "armor gains"
+ },
+ "recap.armor.none": {
+  "fr": "Aucune armure",
+  "en": "No armor"
+ },
+ "recap.armor.best": {
+  "fr": "Meilleur tour d'armure",
+  "en": "Best armor turn"
+ },
+ "recap.armor.spells": {
+  "fr": "Armure du combat",
+  "en": "Armor of the fight"
+ },
+ "recap.armor.noTurn": {
+  "fr": "Aucune armure donnée pendant ses tours.",
+  "en": "No armor given during their turns."
+ },
+ "recap.armor.noSpell": {
+  "fr": "Aucune armure donnée.",
+  "en": "No armor given."
+ },
+ "recap.armor.targets": {
+  "fr": "Cibles protégées",
+  "en": "Protected targets"
+ },
+ "recap.armor.kind": {
+  "fr": "sorts d'armure",
+  "en": "armor spells"
+ },
+ "recap.othersLong": {
+  "fr": "Autres (non rattachés à un sort)",
+  "en": "Others (not tied to a spell)"
+ },
+ "recap.tip.lines": {
+  "fr": "{n} {units} : {list}",
+  "en": "{n} {units}: {list}"
+ },
+ "recap.tip.crit": {
+  "fr": " · critique",
+  "en": " · critical"
+ },
+ "recap.tip.summon": {
+  "fr": " · invocation",
+  "en": " · summon"
+ },
+ "recap.team": {
+  "fr": "Équipe",
+  "en": "Team"
+ },
+ "recap.curve.aria": {
+  "fr": "{label} cumulés par tour",
+  "en": "{label}, running total per turn"
+ },
+ "recap.nameValue": {
+  "fr": "{name} : {value}",
+  "en": "{name}: {value}"
+ },
+ "recap.turnN": {
+  "fr": "Tour {n}",
+  "en": "Turn {n}"
+ },
+ "recap.curve.goto": {
+  "fr": "Aller au tour",
+  "en": "Go to turn"
+ },
+ "recap.curve.best": {
+  "fr": "meilleur tour",
+  "en": "best turn"
+ },
+ "recap.curve.turn": {
+  "fr": "tour {n}",
+  "en": "turn {n}"
+ },
+ "recap.curve.section": {
+  "fr": "Courbe : {label}",
+  "en": "Chart: {label}"
+ },
+ "recap.curve.title": {
+  "fr": "{label} cumulés",
+  "en": "{label}, running total"
+ },
+ "recap.curve.perTurn": {
+  "fr": "· par tour",
+  "en": "· per turn"
+ },
+ "recap.curve.max": {
+  "fr": "{n} max",
+  "en": "{n} max"
+ },
+ "recap.turn": {
+  "fr": "Tour",
+  "en": "Turn"
+ },
+ "recap.farm.entryEmpty": {
+  "fr": "Choisis des objets à farmer",
+  "en": "Pick items to farm"
+ },
+ "recap.noFights": {
+  "fr": "Aucun combat enregistré pour l'instant.",
+  "en": "No fights recorded yet."
+ },
+ "recap.noMatch": {
+  "fr": "Aucun combat contre « {name} ».",
+  "en": "No fight against “{name}”."
+ },
+ "recap.savedCap": {
+  "fr": "Sauvegardés",
+  "en": "Saved"
+ },
+ "recap.fightLive": {
+  "fr": "Combat en cours",
+  "en": "Fight in progress"
+ },
+ "recap.fight": {
+  "fr": "Combat",
+  "en": "Fight"
+ },
+ "recap.live": {
+  "fr": "EN DIRECT",
+  "en": "LIVE"
+ },
+ "recap.saved": {
+  "fr": "Sauvegardé",
+  "en": "Saved"
+ },
+ "recap.with": {
+  "fr": "avec ",
+  "en": "with "
+ },
+ "recap.ongoing": {
+  "fr": "en cours",
+  "en": "ongoing"
+ },
+ "recap.del.confirmTitle": {
+  "fr": "Cliquer encore pour supprimer",
+  "en": "Click again to delete"
+ },
+ "recap.del.title": {
+  "fr": "Supprimer ce combat",
+  "en": "Delete this fight"
+ },
+ "recap.del.confirmAria": {
+  "fr": "Confirmer la suppression du combat contre {name}",
+  "en": "Confirm deleting the fight against {name}"
+ },
+ "recap.del.aria": {
+  "fr": "Supprimer le combat contre {name}",
+  "en": "Delete the fight against {name}"
+ },
+ "recap.del.armed": {
+  "fr": "Supprimer ?",
+  "en": "Delete?"
+ },
+ "recap.empty.title": {
+  "fr": "Pas encore de combat",
+  "en": "No fight yet"
+ },
+ "recap.empty.text": {
+  "fr": "Lance un combat avec un de tes héros : le récap se remplit tout seul, tour après tour.",
+  "en": "Start a fight with one of your heroes: the recap fills in by itself, turn after turn."
+ },
+ "recap.meta.live.one": {
+  "fr": "Commencé à {time} · {duration} écoulées · {n} tour joué",
+  "en": "Started at {time} · {duration} elapsed · {n} turn played"
+ },
+ "recap.meta.live.other": {
+  "fr": "Commencé à {time} · {duration} écoulées · {n} tours joués",
+  "en": "Started at {time} · {duration} elapsed · {n} turns played"
+ },
+ "recap.meta.done.one": {
+  "fr": "{start} → {end} · {duration} · {n} tour",
+  "en": "{start} → {end} · {duration} · {n} turn"
+ },
+ "recap.meta.done.other": {
+  "fr": "{start} → {end} · {duration} · {n} tours",
+  "en": "{start} → {end} · {duration} · {n} turns"
+ },
+ "recap.victory.title": {
+  "fr": "Déduit du butin ramassé ou de l'XP gagnée en fin de combat",
+  "en": "Deduced from the loot picked up or the XP earned at the end of the fight"
+ },
+ "recap.victory": {
+  "fr": "Victoire",
+  "en": "Victory"
+ },
+ "recap.deduced": {
+  "fr": "(déduit)",
+  "en": "(deduced)"
+ },
+ "recap.defeat.title": {
+  "fr": "Ni butin ni XP en fin de combat",
+  "en": "No loot and no XP at the end of the fight"
+ },
+ "recap.defeat": {
+  "fr": "Défaite",
+  "en": "Defeat"
+ },
+ "recap.teamTotal.dmg": {
+  "fr": "Dégâts de l'équipe",
+  "en": "Team damage"
+ },
+ "recap.teamTotal.heal": {
+  "fr": "Soins de l'équipe",
+  "en": "Team heals"
+ },
+ "recap.teamTotal.armor": {
+  "fr": "Armure de l'équipe",
+  "en": "Team armor"
+ },
+ "recap.teamTotal.taken": {
+  "fr": "Subis de l'équipe",
+  "en": "Team damage taken"
+ },
+ "recap.measure": {
+  "fr": "Mesure",
+  "en": "Measure"
+ },
+ "recap.moment.aria": {
+  "fr": "Meilleur tour du combat : voir le détail de {name}",
+  "en": "Best turn of the fight: see {name}'s detail"
+ },
+ "recap.moment.who": {
+  "fr": "{name} · tour {n}",
+  "en": "{name} · turn {n}"
+ },
+ "recap.moment.hint": {
+  "fr": "Voir le détail de {name}",
+  "en": "See {name}'s detail"
+ },
+ "recap.loot.aria": {
+  "fr": "Butin du combat",
+  "en": "Fight loot"
+ },
+ "recap.loot": {
+  "fr": "Butin",
+  "en": "Loot"
+ },
+ "recap.loot.by": {
+  "fr": "Ramassé par {names}",
+  "en": "Picked up by {names}"
+ },
+ "recap.loot.byYou": {
+  "fr": "Ramassé par tes comptes",
+  "en": "Picked up by your accounts"
+ },
+ "recap.loot.items.one": {
+  "fr": " objet",
+  "en": " item"
+ },
+ "recap.loot.items.other": {
+  "fr": " objets",
+  "en": " items"
+ },
+ "recap.loot.inFarm": {
+  "fr": "dans ta liste de farm (cliquer pour changer l'objectif)",
+  "en": "in your farm list (click to change the goal)"
+ },
+ "recap.loot.toFarm": {
+  "fr": "cliquer pour le farmer",
+  "en": "click to farm it"
+ },
+ "recap.loot.hint": {
+  "fr": "Clique sur un objet pour l'ajouter à ta liste de farm.",
+  "en": "Click an item to add it to your farm list."
+ },
+ "rarity.0": {
+  "fr": "Commun",
+  "en": "Common"
+ },
+ "rarity.1": {
+  "fr": "Inhabituel",
+  "en": "Unusual"
+ },
+ "rarity.2": {
+  "fr": "Rare",
+  "en": "Rare"
+ },
+ "rarity.3": {
+  "fr": "Mythique",
+  "en": "Mythical"
+ },
+ "rarity.4": {
+  "fr": "Légendaire",
+  "en": "Legendary"
+ },
+ "rarity.5": {
+  "fr": "Relique",
+  "en": "Relic"
+ },
+ "rarity.6": {
+  "fr": "Souvenir",
+  "en": "Souvenir"
+ },
+ "rarity.7": {
+  "fr": "Épique",
+  "en": "Epic"
+ },
+ "rarity.unknown": {
+  "fr": "Rareté {code}",
+  "en": "Rarity {code}"
+ },
+ "recap.farm.count.one": {
+  "fr": "{n} objet",
+  "en": "{n} item"
+ },
+ "recap.farm.count.other": {
+  "fr": "{n} objets",
+  "en": "{n} items"
+ },
+ "recap.farm.doneCount.one": {
+  "fr": "{n} terminé",
+  "en": "{n} done"
+ },
+ "recap.farm.doneCount.other": {
+  "fr": "{n} terminés",
+  "en": "{n} done"
+ },
+ "recap.farm.counted": {
+  "fr": "compté à chaque objet ramassé, en combat ou en récolte",
+  "en": "counted with each item picked up, in fights or gathering"
+ },
+ "recap.farm.lead": {
+  "fr": "Ajoute les objets que tu veux farmer : chaque objet ramassé fait avancer la liste.",
+  "en": "Add the items you want to farm: each item picked up moves the list forward."
+ },
+ "recap.farm.completion": {
+  "fr": "Complétion",
+  "en": "Completion"
+ },
+ "recap.farm.tracker.title": {
+  "fr": "Une petite fenêtre au premier plan, à garder à côté du jeu",
+  "en": "A small always-on-top window to keep beside the game"
+ },
+ "recap.farm.tracker": {
+  "fr": "Ouvrir le suivi",
+  "en": "Open the tracker"
+ },
+ "recap.farm.search": {
+  "fr": "Chercher un objet (ex. Chair de Mort-brûlé)",
+  "en": "Search for an item (e.g. Gobball Wool)"
+ },
+ "recap.farm.itemAria": {
+  "fr": "Objet à ajouter",
+  "en": "Item to add"
+ },
+ "recap.farm.qty": {
+  "fr": "Qté",
+  "en": "Qty"
+ },
+ "recap.farm.qtyAria": {
+  "fr": "Quantité visée",
+  "en": "Target quantity"
+ },
+ "recap.farm.items": {
+  "fr": "Objets",
+  "en": "Items"
+ },
+ "recap.farm.outCraft": {
+  "fr": "Hors build · à crafter",
+  "en": "Outside builds · to craft"
+ },
+ "recap.farm.toCraft": {
+  "fr": "À crafter",
+  "en": "To craft"
+ },
+ "recap.farm.outOther": {
+  "fr": "Hors build · autres objets",
+  "en": "Outside builds · other items"
+ },
+ "recap.farm.other": {
+  "fr": "Autres objets",
+  "en": "Other items"
+ },
+ "recap.farm.global": {
+  "fr": "Liste globale des ressources ({n})",
+  "en": "All resources ({n})"
+ },
+ "recap.eye.hiddenTitle": {
+  "fr": "Masqué dans le suivi : cliquer pour l'afficher",
+  "en": "Hidden from the tracker: click to show it"
+ },
+ "recap.eye.title": {
+  "fr": "Masquer dans la fenêtre de suivi",
+  "en": "Hide from the tracker window"
+ },
+ "recap.eye.show": {
+  "fr": "Afficher {label} dans le suivi",
+  "en": "Show {label} in the tracker"
+ },
+ "recap.eye.hide": {
+  "fr": "Masquer {label} dans le suivi",
+  "en": "Hide {label} from the tracker"
+ },
+ "recap.drag": {
+  "fr": "Glisser pour déplacer",
+  "en": "Drag to move"
+ },
+ "recap.farm.finished": {
+  "fr": "Terminé",
+  "en": "Done"
+ },
+ "recap.farm.for": {
+  "fr": "pour {names}",
+  "en": "for {names}"
+ },
+ "recap.farm.craft.title": {
+  "fr": "Le crafter : ses ressources rejoignent la liste (rareté la plus haute)",
+  "en": "Craft it: its resources join the list (highest rarity)"
+ },
+ "recap.farm.craft": {
+  "fr": "→ Crafter",
+  "en": "→ Craft"
+ },
+ "recap.farm.recipe.title": {
+  "fr": "Choisir la rareté, ce que tu as déjà…",
+  "en": "Pick the rarity, what you already have…"
+ },
+ "recap.farm.recipe": {
+  "fr": "recette",
+  "en": "recipe"
+ },
+ "recap.farm.have": {
+  "fr": "Possédé",
+  "en": "Owned"
+ },
+ "recap.farm.target": {
+  "fr": "Objectif",
+  "en": "Goal"
+ },
+ "recap.farm.remove.title": {
+  "fr": "Retirer de la liste",
+  "en": "Remove from the list"
+ },
+ "recap.farm.remove.aria": {
+  "fr": "Retirer {name} de la liste",
+  "en": "Remove {name} from the list"
+ },
+ "recap.farm.inList": {
+  "fr": "dans la liste",
+  "en": "in the list"
+ },
+ "recap.step.owned": {
+  "fr": "plus besoin : cliquer pour le remettre",
+  "en": "not needed anymore: click to bring it back"
+ },
+ "recap.step.need": {
+  "fr": "cliquer si tu n'en as plus besoin (déjà fait)",
+  "en": "click if you no longer need it (already made)"
+ },
+ "recap.step.ownedMark": {
+  "fr": "plus besoin",
+  "en": "not needed"
+ },
+ "recap.step.needMark": {
+  "fr": "besoin",
+  "en": "needed"
+ },
+ "recap.res.left": {
+  "fr": "reste {n}",
+  "en": "{n} to go"
+ },
+ "recap.res.already": {
+  "fr": "déjà",
+  "en": "have"
+ },
+ "recap.res.alreadyAria": {
+  "fr": "Déjà en ta possession · {name}",
+  "en": "Already owned · {name}"
+ },
+ "recap.recipe.farm.one": {
+  "fr": "Farmer {n} ressource pour {qty} × {name} ({rarity})",
+  "en": "Farm {n} resource for {qty} × {name} ({rarity})"
+ },
+ "recap.recipe.farm.other": {
+  "fr": "Farmer {n} ressources pour {qty} × {name} ({rarity})",
+  "en": "Farm {n} resources for {qty} × {name} ({rarity})"
+ },
+ "recap.recipe.all": {
+  "fr": "Tu as déjà tout",
+  "en": "You already have everything"
+ },
+ "recap.recipe.rarity": {
+  "fr": "Rareté visée",
+  "en": "Target rarity"
+ },
+ "recap.level": {
+  "fr": "{rarity} · niveau {level}",
+  "en": "{rarity} · level {level}"
+ },
+ "recap.recipe.noRecipeTag": {
+  "fr": " · pas de recette (drop…)",
+  "en": " · no recipe (drop…)"
+ },
+ "recap.recipe.decompose": {
+  "fr": "Décomposer jusqu'aux ressources",
+  "en": "Break down to raw resources"
+ },
+ "recap.recipe.versions": {
+  "fr": "Versions de {name}",
+  "en": "Versions of {name}"
+ },
+ "recap.recipe.none": {
+  "fr": "La version {rarity} n'a pas de recette : elle s'obtient autrement (drop, quête…). « Ajouter » la met dans ta liste.",
+  "en": "The {rarity} version has no recipe: it comes some other way (drop, quest…). “Add” puts it in your list."
+ },
+ "recap.recipe.pick": {
+  "fr": "Choisis la rareté visée.",
+  "en": "Pick the target rarity."
+ },
+ "recap.recipe.aria": {
+  "fr": "Recette de {name}",
+  "en": "Recipe for {name}"
+ },
+ "recap.recipe.clickOwned": {
+  "fr": " · clique sur ce dont tu n'as plus besoin",
+  "en": " · click what you no longer need"
+ },
+ "recap.recipe.resources": {
+  "fr": "Ressources à farmer",
+  "en": "Resources to farm"
+ },
+ "recap.recipe.ingredients": {
+  "fr": "Ingrédients",
+  "en": "Ingredients"
+ },
+ "recap.recipe.haveHint": {
+  "fr": " · indique combien tu en as déjà",
+  "en": " · say how many you already have"
+ },
+ "recap.recipe.nothing": {
+  "fr": "Rien à farmer : tout est déjà fait.",
+  "en": "Nothing to farm: everything is already made."
+ },
+ "recap.recipe.asIs.title": {
+  "fr": "L'objet tel quel dans ta liste, sans sa recette (un drop, par exemple)",
+  "en": "The item as it is in your list, without its recipe (a drop, for instance)"
+ },
+ "recap.recipe.asIs": {
+  "fr": "ou farmer l'objet lui-même",
+  "en": "or farm the item itself"
+ },
+ "recap.build.level": {
+  "fr": "Niv. {n}",
+  "en": "Lvl {n}"
+ },
+ "recap.build.bracket": {
+  "fr": "tranche {range}",
+  "en": "bracket {range}"
+ },
+ "recap.build.expand": {
+  "fr": "Déplier le build",
+  "en": "Expand the build"
+ },
+ "recap.build.collapse": {
+  "fr": "Replier le build",
+  "en": "Collapse the build"
+ },
+ "recap.build": {
+  "fr": "Build",
+  "en": "Build"
+ },
+ "recap.build.hiddenTag": {
+  "fr": "masqué du suivi",
+  "en": "hidden from the tracker"
+ },
+ "recap.build.unnamed": {
+  "fr": "Build sans nom",
+  "en": "Unnamed build"
+ },
+ "recap.build.complete": {
+  "fr": "Complet",
+  "en": "Complete"
+ },
+ "recap.eye.build": {
+  "fr": "le build {name}",
+  "en": "the build {name}"
+ },
+ "recap.build.resync.title": {
+  "fr": "Relire le build sur son site et mettre à jour ce qui vient de lui",
+  "en": "Read the build again from its site and update what came from it"
+ },
+ "recap.build.resync": {
+  "fr": "⟳ Resynchroniser",
+  "en": "⟳ Resync"
+ },
+ "recap.build.link.title": {
+  "fr": "Ouvrir le build dans le navigateur",
+  "en": "Open the build in the browser"
+ },
+ "recap.build.link": {
+  "fr": "Ouvrir le build ↗",
+  "en": "Open the build ↗"
+ },
+ "recap.build.remove.title": {
+  "fr": "Retire tout ce qui vient de ce build de la liste",
+  "en": "Removes everything that came from this build from the list"
+ },
+ "recap.noLongerNeeded": {
+  "fr": "Plus besoin",
+  "en": "Not needed anymore"
+ },
+ "recap.build.dropHint": {
+  "fr": "Glisse des objets ici pour les rattacher à ce build.",
+  "en": "Drag items here to attach them to this build."
+ },
+ "recap.goal.collapse": {
+  "fr": "Replier les ressources de {name}",
+  "en": "Collapse {name}'s resources"
+ },
+ "recap.goal.expand": {
+  "fr": "Déplier les ressources de {name}",
+  "en": "Expand {name}'s resources"
+ },
+ "recap.goal.ready": {
+  "fr": "Prêt à crafter",
+  "en": "Ready to craft"
+ },
+ "recap.goal.gathered.one": {
+  "fr": "{ready}/{n} ressource réunie",
+  "en": "{ready}/{n} resource gathered"
+ },
+ "recap.goal.gathered.other": {
+  "fr": "{ready}/{n} ressources réunies",
+  "en": "{ready}/{n} resources gathered"
+ },
+ "recap.goal.toItem.title": {
+  "fr": "Farmer l'objet lui-même (un drop…) au lieu de ses ressources",
+  "en": "Farm the item itself (a drop…) instead of its resources"
+ },
+ "recap.goal.toItem": {
+  "fr": "→ Farmer l'objet",
+  "en": "→ Farm the item"
+ },
+ "recap.goal.remove.title": {
+  "fr": "Retire cet objet et ce qu'il demandait de la liste",
+  "en": "Removes this item and what it needed from the list"
+ },
+ "recap.goal.have.title": {
+  "fr": "Combien tu en as (compte partagé avec toute la liste)",
+  "en": "How many you have (count shared by the whole list)"
+ },
+ "recap.import.placeholder": {
+  "fr": "Lien d'un build : Wakfuli, Zenith…",
+  "en": "A build link: Wakfuli, Zenith…"
+ },
+ "recap.import.aria": {
+  "fr": "Lien du build à importer",
+  "en": "Link of the build to import"
+ },
+ "recap.import.title": {
+  "fr": "Importer un build",
+  "en": "Import a build"
+ },
+ "recap.import.loading": {
+  "fr": "Lecture…",
+  "en": "Reading…"
+ },
+ "recap.import.go": {
+  "fr": "Importer",
+  "en": "Import"
+ },
+ "recap.import.for": {
+  "fr": "Pour {name}",
+  "en": "For {name}"
+ },
+ "recap.import.craft": {
+  "fr": "Crafter",
+  "en": "Craft"
+ },
+ "recap.import.item": {
+  "fr": "Farmer l'objet",
+  "en": "Farm the item"
+ },
+ "recap.import.noRecipe": {
+  "fr": "Pas de recette : à farmer tel quel",
+  "en": "No recipe: farm it as it is"
+ },
+ "recap.import.pick": {
+  "fr": "Importer {name}",
+  "en": "Import {name}"
+ },
+ "recap.import.itemN": {
+  "fr": "l'objet {id}",
+  "en": "item {id}"
+ },
+ "recap.import.unknownItem": {
+  "fr": "Objet {id}",
+  "en": "Item {id}"
+ },
+ "recap.import.listed": {
+  "fr": " · déjà dans ta liste",
+  "en": " · already in your list"
+ },
+ "recap.import.waitPack": {
+  "fr": "En attente du pack d'objets.",
+  "en": "Waiting for the item pack."
+ },
+ "recap.import.unknown": {
+  "fr": "Inconnu du pack d'icônes : il sera reconnu à sa prochaine mise à jour.",
+  "en": "Unknown to the icon pack: it'll be recognised at its next update."
+ },
+ "recap.import.resync": {
+  "fr": "Resynchronisation",
+  "en": "Resync"
+ },
+ "recap.import.gear.one": {
+  "fr": "{n} équipement",
+  "en": "{n} piece of gear"
+ },
+ "recap.import.gear.other": {
+  "fr": "{n} équipements",
+  "en": "{n} pieces of gear"
+ },
+ "recap.import.all": {
+  "fr": "tout cocher",
+  "en": "tick all"
+ },
+ "recap.import.none": {
+  "fr": "tout décocher",
+  "en": "untick all"
+ },
+ "recap.import.packNote": {
+  "fr": "Le pack d'objets n'est pas encore arrivé sur ton ordinateur : il se télécharge en arrière-plan (son état est dans OBS & diagnostic). Réimporte le build dans un instant.",
+  "en": "The item pack hasn't reached your computer yet: it's downloading in the background (its status is in OBS & diagnostics). Import the build again in a moment."
+ },
+ "recap.import.knownNote": {
+  "fr": "Ce build est déjà dans ta liste : tes choix de la dernière fois sont repris. Valider remplace ce qui vient de lui par cette sélection ; tes compteurs et ce que tu as masqué sont gardés.",
+  "en": "This build is already in your list: your choices from last time are back. Confirming replaces what came from it with this selection; your counts and what you hid are kept."
+ },
+ "recap.import.removed": {
+  "fr": "Ne font plus partie du build, retirés à la validation : {names}.",
+  "en": "No longer in the build, removed when you confirm: {names}."
+ },
+ "recap.import.tick": {
+  "fr": "Coche les objets à farmer",
+  "en": "Tick the items to farm"
+ },
+ "recap.import.update": {
+  "fr": "Mettre à jour le build ({count})",
+  "en": "Update the build ({count})"
+ },
+ "recap.import.add": {
+  "fr": "Ajouter {count} à la liste",
+  "en": "Add {count} to the list"
+ },
+ "recap.import.close": {
+  "fr": "fermer",
+  "en": "close"
+ },
+ "recap.farm.err.pick": {
+  "fr": "Choisis un objet dans la liste proposée.",
+  "en": "Pick an item from the suggestions."
+ },
+ "recap.farm.err.qty": {
+  "fr": "Indique la quantité visée.",
+  "en": "Enter the target quantity."
+ },
+ "recap.target.aria": {
+  "fr": "Cible des dégâts",
+  "en": "Damage target"
+ },
+ "recap.target.all": {
+  "fr": "Toutes les cibles",
+  "en": "All targets"
+ },
+ "recap.save.doneTitle": {
+  "fr": "Ce combat restera dans le récap après la fermeture de l'appli. La corbeille de la liste le retire.",
+  "en": "This fight stays in the recap after the app closes. The list's bin removes it."
+ },
+ "recap.save.live": {
+  "fr": "Disponible à la fin du combat",
+  "en": "Available when the fight ends"
+ },
+ "recap.save.title": {
+  "fr": "Garder ce combat dans le récap après la fermeture de l'appli",
+  "en": "Keep this fight in the recap after the app closes"
+ },
+ "recap.save": {
+  "fr": "Sauvegarder",
+  "en": "Save"
+ },
+ "recap.untracked.own": {
+  "fr": "Ton perso · non suivi",
+  "en": "Your character · not tracked"
+ },
+ "recap.untracked": {
+  "fr": "Non suivi",
+  "en": "Not tracked"
+ },
+ "recap.classGuessed": {
+  "fr": "{label} (déduit)",
+  "en": "{label} (deduced)"
+ },
+ "recap.row.turns.one": {
+  "fr": "{n} tour · moy. {avg} / tour",
+  "en": "{n} turn · avg {avg} / turn"
+ },
+ "recap.row.turns.other": {
+  "fr": "{n} tours · moy. {avg} / tour",
+  "en": "{n} turns · avg {avg} / turn"
+ },
+ "recap.row.dmgBest": {
+  "fr": " · meilleur tour {total} (t{turn}) · {casts} sorts · {crit} crit.",
+  "en": " · best turn {total} (t{turn}) · {casts} spells · {crit} crit."
+ },
+ "recap.row.supportBest": {
+  "fr": " · meilleur tour {total} (t{turn}) · {count} {kind}",
+  "en": " · best turn {total} (t{turn}) · {count} {kind}"
+ },
+ "recap.follow.own": {
+  "fr": "{name} est un de tes persos (il a gagné de l'XP en fin de combat) mais n'est pas dans tes héros : ses sorts n'apparaissent pas sur l'overlay.",
+  "en": "{name} is one of your characters (they earned XP at the end of the fight) but isn't among your heroes: their spells don't show on the overlay."
+ },
+ "recap.follow.other": {
+  "fr": "{name} n'est pas dans tes héros : ses sorts et ses dégâts sont relevés pour le récap, pas affichés sur l'overlay.",
+  "en": "{name} isn't among your heroes: their spells and damage are recorded for the recap, not shown on the overlay."
+ },
+ "recap.follow.add": {
+  "fr": "Ajouter à mes héros",
+  "en": "Add to my heroes"
+ },
+ "recap.critAria": {
+  "fr": ", critique",
+  "en": ", critical"
+ },
+ "recap.bestN": {
+  "fr": "{label} · tour {n}",
+  "en": "{label} · turn {n}"
+ },
+ "recap.noCast": {
+  "fr": "Aucun sort lancé.",
+  "en": "No spell cast."
+ },
+ "recap.casts.one": {
+  "fr": "{n} lancer",
+  "en": "{n} cast"
+ },
+ "recap.casts.other": {
+  "fr": "{n} lancers",
+  "en": "{n} casts"
+ },
+ "recap.noDamage": {
+  "fr": "{casts} · sans dégâts",
+  "en": "{casts} · no damage"
+ },
+ "recap.spellSub": {
+  "fr": "{casts} · moy. {avg} · {crit} crit.",
+  "en": "{casts} · avg {avg} · {crit} crit."
+ },
+ "recap.targetsDefense": {
+  "fr": "{label} et défense",
+  "en": "{label} and defence"
+ },
+ "recap.elementsDefense": {
+  "fr": "Éléments et défense",
+  "en": "Elements and defence"
+ },
+ "recap.noTarget": {
+  "fr": "Aucune cible connue.",
+  "en": "No known target."
+ },
+ "recap.elements": {
+  "fr": "Éléments",
+  "en": "Elements"
+ },
+ "recap.approx": {
+  "fr": "· approx.",
+  "en": "· approx."
+ },
+ "recap.noElement": {
+  "fr": "Aucun dégât élémentaire.",
+  "en": "No elemental damage."
+ },
+ "recap.hitTargets": {
+  "fr": "Cibles touchées",
+  "en": "Targets hit"
+ },
+ "recap.bySpells": {
+  "fr": "· sorts",
+  "en": "· spells"
+ },
+ "recap.defense": {
+  "fr": "Défense & soutien",
+  "en": "Defence & support"
+ },
+ "recap.healGiven": {
+  "fr": "Soins donnés",
+  "en": "Heals given"
+ },
+ "recap.armorGiven": {
+  "fr": "Armure donnée",
+  "en": "Armor given"
+ },
+ "recap.dmgTaken": {
+  "fr": "Dégâts subis",
+  "en": "Damage taken"
+ },
+ "recap.fightsCount.one": {
+  "fr": "{n} combat",
+  "en": "{n} fight"
+ },
+ "recap.fightsCount.other": {
+  "fr": "{n} combats",
+  "en": "{n} fights"
+ },
+ "recap.windowTitle": {
+  "fr": "Récap des combats — Taktik",
+  "en": "Fight recap — Taktik"
+ },
+ "recap.fights": {
+  "fr": "Combats",
+  "en": "Fights"
+ },
+ "recap.session": {
+  "fr": "Combats de la session",
+  "en": "This session's fights"
+ },
+ "recap.search": {
+  "fr": "Chercher un monstre",
+  "en": "Search for a monster"
+ },
+ "recap.search.aria": {
+  "fr": "Chercher les combats contre un monstre",
+  "en": "Search the fights against a monster"
+ },
+ "recap.foesMet": {
+  "fr": "Monstres rencontrés",
+  "en": "Monsters met"
+ },
+ "error.import.link": {
+  "fr": "Lien non reconnu : Wakfuli ou Zenith.",
+  "en": "Link not recognised: Wakfuli or Zenith."
+ },
+ "error.import.noAnswer": {
+  "fr": "Le site du builder ne répond pas.",
+  "en": "The builder's site isn't answering."
+ },
+ "error.import.notFound": {
+  "fr": "Build introuvable : le lien est-il complet, le build public ?",
+  "en": "Build not found: is the link complete, the build public?"
+ },
+ "error.import.private": {
+  "fr": "Ce build est privé, ou le site refuse la lecture.",
+  "en": "This build is private, or the site won't let it be read."
+ },
+ "error.import.status": {
+  "fr": "Le site du builder a répondu {status}.",
+  "en": "The builder's site answered {status}."
+ },
+ "error.import.incomplete": {
+  "fr": "Build incomplet.",
+  "en": "Incomplete build."
+ },
+ "error.import.tooBig": {
+  "fr": "Réponse trop grosse pour un build.",
+  "en": "Answer too big for a build."
+ },
+ "error.import.unreadableAnswer": {
+  "fr": "Réponse illisible du site du builder.",
+  "en": "Unreadable answer from the builder's site."
+ },
+ "error.import.stratfu": {
+  "fr": "Stratfu ne laisse pas d'autres applications lire ses builds. Ajoute ses objets à la main, ou recrée le build sur Wakfuli ou Zenith.",
+  "en": "Stratfu doesn't let other apps read its builds. Add its items by hand, or rebuild it on Wakfuli or Zenith."
+ },
+ "error.import.noGear": {
+  "fr": "Ce build n'a aucun équipement.",
+  "en": "This build has no gear."
+ },
+ "error.import.siteBlocked": {
+  "fr": "Ce site ne laisse pas lire ses builds.",
+  "en": "This site doesn't let its builds be read."
+ },
+ "error.import.nothing": {
+  "fr": "Rien n'a été ajouté. {errors}",
+  "en": "Nothing was added. {errors}"
+ },
+ "error.import.unknownItem": {
+  "fr": "Objet {id} inconnu",
+  "en": "Unknown item {id}"
+ },
+ "error.import.itemFailed": {
+  "fr": "{name} : {error}",
+  "en": "{name}: {error}"
+ },
+ "error.link.unknown": {
+  "fr": "Lien non reconnu.",
+  "en": "Link not recognised."
+ },
+ "error.link.noBuild": {
+  "fr": "Lien sans build.",
+  "en": "This link holds no build."
+ },
+ "error.build.unreadable": {
+  "fr": "Build illisible.",
+  "en": "Unreadable build."
+ },
+ "error.build.notFound": {
+  "fr": "Build introuvable.",
+  "en": "Build not found."
+ },
+ "error.recipe.none": {
+  "fr": "Cet objet n'a pas de recette.",
+  "en": "This item has no recipe."
+ },
+ "error.farm.goalGone": {
+  "fr": "Cet objectif n'est plus dans la liste.",
+  "en": "This goal is no longer in the list."
+ },
+ "error.farm.pick": {
+  "fr": "Choisis un objet.",
+  "en": "Pick an item."
+ },
+ "error.farm.itemGone": {
+  "fr": "Cet objet n'est plus dans la liste.",
+  "en": "This item is no longer in the list."
+ },
+ "error.farm.goalNoName": {
+  "fr": "Objectif sans nom.",
+  "en": "Goal without a name."
+ },
+ "error.farm.buildGone": {
+  "fr": "Ce build n'est plus dans la liste.",
+  "en": "This build is no longer in the list."
+ },
+ "error.farm.entryGone": {
+  "fr": "Cet élément n'est plus dans la liste.",
+  "en": "This entry is no longer in the list."
+ },
+ "error.farm.write": {
+  "fr": "Impossible d'enregistrer la liste de farm sur le disque : les derniers changements seront perdus à la fermeture.",
+  "en": "Couldn't save the farm list to disk: the latest changes will be lost when the app closes."
+ },
+ "error.fight.gone": {
+  "fr": "Ce combat n'est plus dans le récap.",
+  "en": "This fight is no longer in the recap."
+ },
+ "error.fight.unknown": {
+  "fr": "Combat inconnu.",
+  "en": "Unknown fight."
+ },
+ "error.fight.notOver": {
+  "fr": "Le combat n'est pas terminé.",
+  "en": "The fight isn't over."
+ },
+ "error.fight.write": {
+  "fr": "Impossible d'enregistrer le combat sur le disque.",
+  "en": "Couldn't save the fight to disk."
+ },
+ "error.path": {
+  "fr": "Chemin invalide.",
+  "en": "Invalid path."
+ },
+ "error.port.invalid": {
+  "fr": "Port invalide (doit être entre 1024 et 65535).",
+  "en": "Invalid port (must be between 1024 and 65535)."
+ },
+ "error.port.inUse": {
+  "fr": "Port déjà utilisé par un autre programme.",
+  "en": "Port already used by another program."
+ },
+ "error.port.reserved": {
+  "fr": "Port réservé par Windows (Hyper-V/WSL/Docker) — choisis-en un autre.",
+  "en": "Port reserved by Windows (Hyper-V/WSL/Docker) — pick another one."
+ },
+ "error.port.denied": {
+  "fr": "Port refusé par le système — choisis-en un autre.",
+  "en": "Port refused by the system — pick another one."
+ },
+ "error.autostart.dev": {
+  "fr": "Indisponible en développement (build non packagé).",
+  "en": "Unavailable in development (unpackaged build)."
+ },
+ "error.autostart.mac": {
+  "fr": "Range d'abord l'application dans le dossier Applications.",
+  "en": "Move the app to the Applications folder first."
+ },
+ "lang.autoShort": {
+  "fr": "Auto",
+  "en": "Auto"
+ },
+ "lang.title": {
+  "fr": "Langue de l'application",
+  "en": "App language"
+ }
+}

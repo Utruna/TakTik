@@ -22,3 +22,6 @@
 /* Left of the footer: the history and Ko-fi links; the close button stays right. */
 .wn-links { display: flex; align-items: center; gap: 20px; margin-right: auto; }
 .wn-donate svg { color: var(--accent); }
+
+/* English app, notes only in French. */
+.wn-lang-note { color: var(--muted-2); font-size: 12px; font-style: italic; margin: 0 0 8px; }

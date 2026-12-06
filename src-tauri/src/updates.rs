@@ -4,6 +4,7 @@
 //! user mid-stream.
 
 use crate::app_state::LockExt;
+use crate::i18n;
 use serde_json::{json, Value};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
@@ -59,8 +60,8 @@ pub fn check(app: &AppHandle, manual: bool) {
     tauri::async_runtime::spawn(async move {
         if cfg!(debug_assertions) {
             if manual {
-                let message = "Recherche de mise à jour indisponible en développement (build non packagé).";
-                inform(&app, MessageDialogKind::Info, "Mises à jour", message.into()).await;
+                let message = i18n::t(&app, "dialog.update.dev");
+                inform(&app, MessageDialogKind::Info, i18n::t(&app, "dialog.update.title"), message.into()).await;
             }
             return;
         }
@@ -95,7 +96,8 @@ async fn run_check(app: &AppHandle, manual: bool) {
             push_status(app, json!({ "status": "not-available" }));
             if manual {
                 let version = app.package_info().version.to_string();
-                inform(app, MessageDialogKind::Info, "Mises à jour", format!("Tu es déjà à jour (v{version}).")).await;
+                let message = i18n::tf(app, "dialog.update.upToDate", &[("version", &version)]);
+                inform(app, MessageDialogKind::Info, i18n::t(app, "dialog.update.title"), message).await;
             }
             return;
         }
@@ -107,12 +109,12 @@ async fn run_check(app: &AppHandle, manual: bool) {
     let download = ask(
         app,
         MessageDialogKind::Info,
-        "Mise à jour disponible",
-        format!(
-            "Une nouvelle version ({version}) est disponible.\n\n\
-             Télécharger maintenant ? L'installation se fera au redémarrage de l'application."
+        i18n::t(app, "dialog.update.available.title"),
+        i18n::tf(app, "dialog.update.available.body", &[("version", &version)]),
+        MessageDialogButtons::OkCancelCustom(
+            i18n::t(app, "dialog.update.download").into(),
+            i18n::t(app, "dialog.update.later").into(),
         ),
-        MessageDialogButtons::OkCancelCustom("Télécharger".into(), "Plus tard".into()),
     )
     .await;
     if !download {
@@ -149,9 +151,12 @@ async fn offer_restart(app: &AppHandle, version: String) {
     let restart = ask(
         app,
         MessageDialogKind::Info,
-        "Mise à jour prête",
-        format!("La mise à jour vers la version {version} est prête.\n\nRedémarre l'application pour l'installer."),
-        MessageDialogButtons::OkCancelCustom("Redémarrer maintenant".into(), "Plus tard".into()),
+        i18n::t(app, "dialog.update.ready.title"),
+        i18n::tf(app, "dialog.update.ready.body", &[("version", &version)]),
+        MessageDialogButtons::OkCancelCustom(
+            i18n::t(app, "dialog.update.restart").into(),
+            i18n::t(app, "dialog.update.later").into(),
+        ),
     )
     .await;
     if restart {
@@ -165,8 +170,8 @@ async fn report_error(app: &AppHandle, manual: bool, message: String) {
         inform(
             app,
             MessageDialogKind::Error,
-            "Mises à jour",
-            format!("Erreur lors de la recherche de mise à jour.\n\n{message}"),
+            i18n::t(app, "dialog.update.title"),
+            i18n::tf(app, "dialog.update.error", &[("message", &message)]),
         )
         .await;
     }

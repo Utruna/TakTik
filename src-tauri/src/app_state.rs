@@ -92,6 +92,11 @@ impl AppState {
         let mut config = layout.as_object().cloned().unwrap_or_default();
         config.insert("classIcons".into(), Value::Object(self.catalog().class_icons.clone()));
         config.insert("previewPool".into(), self.catalog().preview_pool.clone());
+        let lang = {
+            let core = self.core.lock_safe();
+            crate::i18n::effective(core.settings.language(), core.settings.game_language())
+        };
+        config.insert("language".into(), json!(lang));
         Value::Object(config)
     }
 
@@ -143,7 +148,9 @@ fn handle_events(app: &AppHandle, state: &AppState, events: Vec<LogEvent>) {
     let recap_changed;
     let recap_unseen;
     let farmed;
+    let mut language_changed = false;
     {
+        let mut game_language = None;
         let mut core = state.core.lock_safe();
         let Core { settings, tracker, .. } = &mut *core;
         let is_ally = |name: &str| find_hero_index(name, settings.heroes()).is_some();
@@ -176,12 +183,21 @@ fn handle_events(app: &AppHandle, state: &AppState, events: Vec<LogEvent>) {
                 LogEvent::Cast(cast) => {
                     debug_events.push(handle_cast(state, settings, tracker, cast));
                 }
+                LogEvent::Language(language) => {
+                    game_language = Some(language);
+                }
             }
+        }
+        if let Some(language) = game_language {
+            language_changed = settings.set_game_language(language);
         }
         let picked_up = tracker.recorder.take_picked_up();
         farmed = !picked_up.is_empty() && core.farm_list.picked_up(&picked_up);
         recap_changed = core.tracker.recorder.take_changed() || farmed;
         recap_unseen = core.tracker.recorder.has_unseen();
+    }
+    if language_changed {
+        crate::i18n::apply(app);
     }
     for entry in debug_events {
         push_debug_event(app, entry);

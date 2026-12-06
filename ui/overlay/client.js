@@ -16,6 +16,33 @@ const supportCounters = {
 // The app's own in-game window loads the page with `?ingame`.
 const isHud = new URLSearchParams(window.location.search).has('ingame');
 
+// The page's few texts, in the app's language (its config says which). OBS
+// loads this page outside the app: it doesn't use ui/i18n, a language is
+// added here too.
+const TEXTS = {
+  fr: {
+    turn: 'Tour', fight: 'Combat', heals: 'Soins', armor: 'Armure', recap: 'Récap',
+    hudBar: "Contrôles de l'affichage tête haute", drag: 'Glisser pour déplacer', move: 'Déplacer', period: 'Période du compteur',
+  },
+  en: {
+    turn: 'Turn', fight: 'Fight', heals: 'Heals', armor: 'Armor', recap: 'Recap',
+    hudBar: 'Heads-up display controls', drag: 'Drag to move', move: 'Move', period: 'Counter period',
+  },
+};
+let language = 'fr';
+const tx = (key) => TEXTS[language]?.[key] ?? TEXTS.fr[key];
+
+/** Puts every text of the page in `language`. */
+function applyLanguage() {
+  document.documentElement.lang = language;
+  turnDamageTag.textContent = tx(damageCounterMode === 'fight' ? 'fight' : 'turn');
+  supportCounters.heal.el.setAttribute('aria-label', tx('heals'));
+  supportCounters.armor.el.setAttribute('aria-label', tx('armor'));
+  document.querySelectorAll('[data-tx]').forEach((node) => { node.textContent = tx(node.dataset.tx); });
+  document.querySelectorAll('[data-tx-title]').forEach((node) => node.setAttribute('title', tx(node.dataset.txTitle)));
+  document.querySelectorAll('[data-tx-label]').forEach((node) => node.setAttribute('aria-label', tx(node.dataset.txLabel)));
+}
+
 // Mirrors style.css: .cast-entry padding (4px * 2) + border (2px * 2), and
 // the wrapper edge offset.
 const ENTRY_CHROME_PX = 4 * 2 + 2 * 2;
@@ -318,7 +345,7 @@ function renderTurnDamage() {
   }
   turnDamageEl.hidden = false;
   supportEl.hidden = false;
-  turnDamageTag.textContent = damageCounterMode === 'fight' ? 'Combat' : 'Tour';
+  turnDamageTag.textContent = tx(damageCounterMode === 'fight' ? 'fight' : 'turn');
   if (showingPreview()) {
     const list = activeCasts();
     setDamageColor(list[list.length - 1]?.cast.color);
@@ -365,7 +392,7 @@ function setCounterMode(mode) {
   }
   if (mode === damageCounterMode) return;
   damageCounterMode = mode;
-  turnDamageTag.textContent = mode === 'fight' ? 'Combat' : 'Tour';
+  turnDamageTag.textContent = tx(mode === 'fight' ? 'fight' : 'turn');
   const showing = turnDamage && !showingPreview() && !turnDamageEl.hidden && !turnDamageEl.classList.contains('idle');
   if (showing) swapCounter(counterKey(turnDamage));
 }
@@ -490,6 +517,10 @@ function rerenderForCurrentMode() {
 }
 
 function applyConfig(config) {
+  if (config.language && config.language !== language) {
+    language = config.language;
+    applyLanguage();
+  }
   applyOrientationAndDirection(config);
   if (config.iconSize !== undefined) {
     iconSize = config.iconSize;
@@ -611,18 +642,19 @@ if (hudBar) {
   document.documentElement.classList.add('hud');
   hudBar.id = 'hud-bar';
   hudBar.setAttribute('role', 'toolbar');
-  hudBar.setAttribute('aria-label', 'Contrôles de l\'affichage tête haute');
+  hudBar.setAttribute('data-tx-label', 'hudBar');
   hudBar.innerHTML = `
-    <span class="hud-handle" title="Glisser pour déplacer" aria-label="Déplacer">${'<span></span>'.repeat(6)}</span>
-    <span class="hud-modes" role="radiogroup" aria-label="Période du compteur">
-      <button type="button" role="radio" data-mode="turn" aria-checked="true">Tour</button>
-      <button type="button" role="radio" data-mode="fight" aria-checked="false">Combat</button>
+    <span class="hud-handle" data-tx-title="drag" data-tx-label="move">${'<span></span>'.repeat(6)}</span>
+    <span class="hud-modes" role="radiogroup" data-tx-label="period">
+      <button type="button" role="radio" data-mode="turn" aria-checked="true" data-tx="turn"></button>
+      <button type="button" role="radio" data-mode="fight" aria-checked="false" data-tx="fight"></button>
     </span>
     <button type="button" class="hud-recap">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v-4"/><path d="M12 15V7"/><path d="M17 15v-6"/></svg>
-      Récap
+      <span data-tx="recap"></span>
     </button>`;
   document.body.appendChild(hudBar);
+  applyLanguage();
 
   hudBar.querySelector('.hud-handle').addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;

@@ -2,25 +2,28 @@
 
 const api = window.settingsAPI;
 
-const CLASSES = [
-  ['feca', 'Féca'], ['osamodas', 'Osamodas'], ['enutrof', 'Enutrof'], ['sram', 'Sram'],
-  ['xelor', 'Xélor'], ['ecaflip', 'Ecaflip'], ['eniripsa', 'Eniripsa'], ['iop', 'Iop'],
-  ['cra', 'Cra'], ['sadida', 'Sadida'], ['sacrieur', 'Sacrieur'], ['pandawa', 'Pandawa'],
-  ['roublard', 'Roublard'], ['zobal', 'Zobal'], ['ouginak', 'Ouginak'], ['steamer', 'Steamer'],
-  ['eliotrope', 'Eliotrope'], ['huppermage', 'Huppermage'], ['bellaphone', 'Bellaphone'],
-].sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+const CLASS_SLUGS = [
+  'feca', 'osamodas', 'enutrof', 'sram', 'xelor', 'ecaflip', 'eniripsa', 'iop', 'cra', 'sadida',
+  'sacrieur', 'pandawa', 'roublard', 'zobal', 'ouginak', 'steamer', 'eliotrope', 'huppermage', 'bellaphone',
+];
 
-const CLASS_LABELS = new Map(CLASSES);
+/** [slug, name] of every class, in the app's language and its alphabetical order. */
+const classes = () => CLASS_SLUGS
+  .map((slug) => [slug, t(`class.${slug}`)])
+  .sort((a, b) => a[1].localeCompare(b[1], I18N.locale));
+
+/** A class's name in the app's language (undefined for an unknown one). */
+const classLabel = (slug) => (CLASS_SLUGS.includes(slug) ? t(`class.${slug}`) : undefined);
 
 const PALETTE = ['#4a90e2', '#43d1c1', '#22c55e', '#facc15', '#f2994a', '#e53935', '#d946ef', '#9b8cff'];
 
 const LAYOUTS = [
   // Horizontal layouts put the class icon next to the newest cast, where the
   // list grows (it reads better); still overridable with the "Position" toggle.
-  { id: 'h-fwd', orientation: 'horizontal', direction: 'left-to-right', label: 'Horizontal', sub: 'gauche → droite', flex: 'row', iconSide: 'right' },
-  { id: 'h-rev', orientation: 'horizontal', direction: 'right-to-left', label: 'Horizontal', sub: 'droite → gauche', flex: 'row-reverse', iconSide: 'left' },
-  { id: 'v-fwd', orientation: 'vertical', direction: 'top-to-bottom', label: 'Vertical', sub: 'haut → bas', flex: 'column-reverse' },
-  { id: 'v-rev', orientation: 'vertical', direction: 'bottom-to-top', label: 'Vertical', sub: 'bas → haut', flex: 'column' },
+  { id: 'h-fwd', orientation: 'horizontal', direction: 'left-to-right', label: 'layout.horizontal', sub: 'layout.lr', flex: 'row', iconSide: 'right' },
+  { id: 'h-rev', orientation: 'horizontal', direction: 'right-to-left', label: 'layout.horizontal', sub: 'layout.rl', flex: 'row-reverse', iconSide: 'left' },
+  { id: 'v-fwd', orientation: 'vertical', direction: 'top-to-bottom', label: 'layout.vertical', sub: 'layout.tb', flex: 'column-reverse' },
+  { id: 'v-rev', orientation: 'vertical', direction: 'bottom-to-top', label: 'layout.vertical', sub: 'layout.bt', flex: 'column' },
 ];
 
 // Mirrors ui/overlay/style.css + client.js: .cast-entry padding (4px * 2)
@@ -39,26 +42,12 @@ const $ = (id) => document.getElementById(id);
 
 // The labels naming the system's own parts (Windows, the Finder…).
 const PLATFORM = /Windows/.test(navigator.userAgent) ? 'windows' : /Mac/.test(navigator.userAgent) ? 'macos' : 'linux';
-const PLATFORM_LABELS = {
-  windows: {
-    boot: 'Lancer avec Windows',
-    bootWhere: 'zone de notification',
-    reveal: "Afficher le fichier dans l'explorateur",
-  },
-  macos: {
-    boot: "Lancer à l'ouverture de session",
-    bootWhere: 'barre des menus',
-    reveal: 'Afficher le fichier dans le Finder',
-  },
-  linux: {
-    boot: "Lancer à l'ouverture de session",
-    bootWhere: 'zone de notification',
-    reveal: 'Afficher le fichier dans le gestionnaire de fichiers',
-  },
-}[PLATFORM];
-$('lbl-boot').textContent = `${PLATFORM_LABELS.boot} (${PLATFORM_LABELS.bootWhere})`;
-$('obs-url-help').textContent = `Si OBS démarre avant l'application, actualise la source (ou active « ${PLATFORM_LABELS.boot} »).`;
-$('show-obs-loader-label').textContent = PLATFORM_LABELS.reveal;
+function applyPlatformLabels() {
+  const boot = t(`platform.${PLATFORM}.boot`);
+  $('lbl-boot').textContent = `${boot} (${t(`platform.${PLATFORM}.bootWhere`)})`;
+  $('obs-url-help').textContent = t('obs.url.help', { boot });
+  $('show-obs-loader-label').textContent = t(`platform.${PLATFORM}.reveal`);
+}
 
 const state = {
   heroes: [],
@@ -126,28 +115,28 @@ function formatLifetime(ms) {
 }
 
 function formatAgo(timestamp) {
-  if (!timestamp) return 'aucun pour l\'instant';
+  if (!timestamp) return t('time.none');
   const seconds = Math.max(0, Math.round((Date.now() - timestamp) / 1000));
-  if (seconds < 60) return `il y a ${seconds} s`;
+  if (seconds < 60) return t('time.secondsAgo', { n: seconds });
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `il y a ${minutes} min`;
-  return `il y a ${Math.round(minutes / 60)} h`;
+  if (minutes < 60) return t('time.minutesAgo', { n: minutes });
+  return t('time.hoursAgo', { n: Math.round(minutes / 60) });
 }
 
 async function copyText(text, button) {
   try {
     await navigator.clipboard.writeText(text);
     if (button) {
-      button.textContent = 'Copié';
+      button.textContent = t('common.copied');
       button.classList.add('copied');
       clearTimeout(button._copiedTimer);
       button._copiedTimer = setTimeout(() => {
-        button.textContent = 'Copier';
+        button.textContent = t('common.copy');
         button.classList.remove('copied');
       }, 1500);
     }
   } catch {
-    showToast('Impossible de copier.', { error: true });
+    showToast(t('common.copyFailed'), { error: true });
   }
 }
 
@@ -216,7 +205,7 @@ async function refreshHeroes() {
 
 function avatarFor(hero) {
   const emblem = classEmblem(hero.class);
-  const initials = (CLASS_LABELS.get(hero.class) || hero.characterName || '?').slice(0, 2);
+  const initials = (classLabel(hero.class) || hero.characterName || '?').slice(0, 2);
   const avatar = el('div', { class: 'avatar', 'aria-hidden': 'true', style: `--ring: ${rgbToHex(hero.color)}` });
   if (emblem) {
     const img = el('img', { src: emblem, alt: '' });
@@ -230,13 +219,13 @@ function avatarFor(hero) {
 
 function heroRow(hero) {
   const active = state.tracked.has(hero.characterName);
-  const classLabel = CLASS_LABELS.get(hero.class) || 'Classe inconnue';
+  const className = classLabel(hero.class) || t('heroes.unknownClass');
   const alias = hero.name && hero.name !== hero.characterName ? ` · ${hero.name}` : '';
 
   const toggle = el('button', {
     type: 'button', class: 'switch', role: 'switch',
     'aria-checked': active ? 'true' : 'false',
-    'aria-label': `Suivre ${hero.characterName}`,
+    'aria-label': t('heroes.track', { name: hero.characterName }),
     onclick: () => {
       if (active) state.tracked.delete(hero.characterName); else state.tracked.add(hero.characterName);
       api.setTrackedHeroes([...state.tracked]);
@@ -251,21 +240,21 @@ function heroRow(hero) {
       avatarFor(hero),
       el('div', { class: 'hero-text' }, [
         el('span', { class: 'hero-name', text: hero.characterName, title: hero.characterName }),
-        el('span', { class: 'hero-meta', text: `${classLabel} · ${active ? 'suivi' : 'en pause'}${alias}` }),
+        el('span', { class: 'hero-meta', text: `${className} · ${t(active ? 'heroes.tracked' : 'heroes.paused')}${alias}` }),
       ]),
     ]),
     el('button', {
       type: 'button', class: 'btn row',
-      title: 'Envoyer un sort factice de ce héros à l\'overlay',
+      title: t('heroes.test.title'),
       onclick: () => api.sendTestCast(hero.characterName),
-    }, [svg('<path d="M6 4l14 8-14 8z" fill="currentColor"/>', 12), el('span', { text: 'Tester' })]),
+    }, [svg('<path d="M6 4l14 8-14 8z" fill="currentColor"/>', 12), el('span', { text: t('heroes.test') })]),
     el('button', {
-      type: 'button', class: 'icon-btn', 'aria-label': `Modifier ${hero.characterName}`, title: 'Modifier',
+      type: 'button', class: 'icon-btn', 'aria-label': t('heroes.edit', { name: hero.characterName }), title: t('common.edit'),
       onclick: () => openEditor(hero),
     }, svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', 16,
       'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')),
     el('button', {
-      type: 'button', class: 'icon-btn', 'aria-label': `Retirer ${hero.characterName}`, title: 'Retirer',
+      type: 'button', class: 'icon-btn', 'aria-label': t('heroes.remove', { name: hero.characterName }), title: t('common.remove'),
       onclick: () => removeHero(hero),
     }, svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>', 16,
       'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')),
@@ -278,14 +267,14 @@ function heroEditor() {
   const idSuffix = isNew ? 'new' : 'edit';
 
   const nameInput = el('input', {
-    id: `name-${idSuffix}`, type: 'text', class: 'input', placeholder: 'ex. Lueur Ocre', spellcheck: 'false',
+    id: `name-${idSuffix}`, type: 'text', class: 'input', placeholder: t('wizard.name.placeholder'), spellcheck: 'false',
   });
   nameInput.value = draft.characterName;
   nameInput.addEventListener('input', () => { draft.characterName = nameInput.value; });
 
   const classSelect = el('select', { id: `cls-${idSuffix}`, class: 'input' }, [
-    el('option', { value: '', text: 'Choisir…' }),
-    ...CLASSES.map(([slug, label]) => el('option', { value: slug, text: label })),
+    el('option', { value: '', text: t('common.choose') }),
+    ...classes().map(([slug, label]) => el('option', { value: slug, text: label })),
   ]);
   classSelect.value = draft.class || '';
   classSelect.addEventListener('change', () => { draft.class = classSelect.value; });
@@ -296,12 +285,12 @@ function heroEditor() {
   const isCustom = !PALETTE.includes(currentHex);
   const swatches = PALETTE.map((c) => el('button', {
     type: 'button', class: 'swatch', style: `--c: ${c}`,
-    'aria-label': `Couleur ${c}`, 'aria-pressed': c === currentHex ? 'true' : 'false',
+    'aria-label': t('heroes.color.aria', { color: c }), 'aria-pressed': c === currentHex ? 'true' : 'false',
     onclick: () => pickColor(c),
   }));
   const custom = el('button', {
     type: 'button', class: 'swatch custom', style: isCustom ? `--c: ${currentHex}` : null,
-    'aria-label': 'Couleur personnalisée', title: 'Couleur personnalisée',
+    'aria-label': t('heroes.color.custom'), title: t('heroes.color.custom'),
     'aria-pressed': isCustom ? 'true' : 'false',
     onclick: () => {
       const input = $('custom-color-input');
@@ -314,15 +303,15 @@ function heroEditor() {
   async function save() {
     error.textContent = '';
     const characterName = draft.characterName.trim();
-    if (!characterName) { error.textContent = 'Indique le nom exact du personnage.'; nameInput.focus(); return; }
-    if (!draft.class) { error.textContent = 'Choisis une classe.'; classSelect.focus(); return; }
+    if (!characterName) { error.textContent = t('heroes.error.name'); nameInput.focus(); return; }
+    if (!draft.class) { error.textContent = t('heroes.error.class'); classSelect.focus(); return; }
 
     if (isNew) {
       const ok = await api.addHero({ characterName, class: draft.class, color: hexToRgb(draft.color) });
-      if (!ok) { error.textContent = 'Ce nom de personnage existe déjà.'; return; }
+      if (!ok) { error.textContent = t('heroes.error.exists'); return; }
     } else {
       const ok = await api.updateHero(state.editing, { characterName, class: draft.class });
-      if (!ok) { error.textContent = 'Ce nom de personnage existe déjà.'; return; }
+      if (!ok) { error.textContent = t('heroes.error.exists'); return; }
     }
     closeEditor();
     await refreshHeroes();
@@ -333,11 +322,11 @@ function heroEditor() {
   return el('li', {}, el('div', { class: 'hero-edit' }, [
     el('div', { class: 'hero-edit-grid' }, [
       el('div', { class: 'field tight' }, [
-        el('label', { for: `name-${idSuffix}`, class: 'sub-label', text: 'Nom du personnage (exact, comme dans les logs)' }),
+        el('label', { for: `name-${idSuffix}`, class: 'sub-label', text: t('heroes.name') }),
         nameInput,
       ]),
       el('div', { class: 'field tight' }, [
-        el('label', { for: `cls-${idSuffix}`, class: 'sub-label', text: 'Classe' }),
+        el('label', { for: `cls-${idSuffix}`, class: 'sub-label', text: t('wizard.class') }),
         el('div', { class: 'select-wrap' }, [
           classSelect,
           svg('<path d="m6 9 6 6 6-6"/>', 16, 'fill="none" stroke="#a0b0b7" stroke-width="2" stroke-linecap="round"'),
@@ -346,14 +335,14 @@ function heroEditor() {
     ]),
     error,
     el('div', { class: 'hero-edit-foot' }, [
-      el('div', { class: 'swatches', role: 'group', 'aria-label': 'Couleur' }, [
-        el('span', { class: 'sub-label', text: 'Couleur', style: 'margin-right: 4px' }),
+      el('div', { class: 'swatches', role: 'group', 'aria-label': t('heroes.color') }, [
+        el('span', { class: 'sub-label', text: t('heroes.color'), style: 'margin-right: 4px' }),
         ...swatches,
         custom,
       ]),
       el('div', { class: 'hero-edit-actions' }, [
-        el('button', { type: 'button', class: 'btn ghost done', text: 'Annuler', onclick: () => { closeEditor(); renderHeroes(); } }),
-        el('button', { type: 'button', class: 'btn primary done', text: isNew ? 'Ajouter' : 'Terminé', onclick: save }),
+        el('button', { type: 'button', class: 'btn ghost done', text: t('common.cancel'), onclick: () => { closeEditor(); renderHeroes(); } }),
+        el('button', { type: 'button', class: 'btn primary done', text: t(isNew ? 'common.add' : 'common.done'), onclick: save }),
       ]),
     ]),
   ]));
@@ -397,8 +386,8 @@ async function removeHero(hero) {
   await api.removeHero(hero.characterName);
   if (state.editing === hero.characterName) closeEditor();
   await refreshHeroes();
-  const classLabel = CLASS_LABELS.get(hero.class);
-  showToast(`« ${hero.characterName}${classLabel ? ` — ${classLabel}` : ''} » a été retiré de la liste.`, {
+  const className = classLabel(hero.class);
+  showToast(t('heroes.removed', { name: `${hero.characterName}${className ? ` — ${className}` : ''}` }), {
     undo: async () => {
       await api.addHero(hero, { index, tracked: wasTracked });
       await refreshHeroes();
@@ -414,7 +403,7 @@ function renderHeroes() {
     list.append(hero.characterName === state.editing ? heroEditor() : heroRow(hero));
   }
   if (!state.heroes.length && state.editing !== NEW_HERO) {
-    list.append(el('li', { class: 'empty-state', text: 'Aucun personnage pour l\'instant — ajoute le tien avec « Ajouter un héros » (nom exact en jeu).' }));
+    list.append(el('li', { class: 'empty-state', text: t('heroes.empty') }));
   }
 }
 
@@ -485,7 +474,7 @@ function renderLayoutPicker() {
     }, [
       el('div', { class: 'layout-glyph', 'aria-hidden': 'true', style: `flex-direction: ${def.flex}` },
         [el('span'), el('span'), el('span')]),
-      el('span', { class: 'layout-name' }, [el('b', { text: def.label }), el('small', { text: def.sub })]),
+      el('span', { class: 'layout-name' }, [el('b', { text: t(def.label) }), el('small', { text: t(def.sub) })]),
     ]));
   }
 }
@@ -603,7 +592,7 @@ function renderPreview() {
     [r, g, b].map((v) => Math.round(v + (255 - v) * 0.55)).join(', '));
   $('pv-damage').hidden = !counterOn;
   $('pv-support').hidden = !counterOn;
-  $('pv-damage-tag').textContent = layout.damageCounterMode === 'fight' ? 'Combat' : 'Tour';
+  $('pv-damage-tag').textContent = t(layout.damageCounterMode === 'fight' ? 'overlay.fight' : 'overlay.turn');
 }
 
 window.addEventListener('resize', renderPreview);
@@ -683,7 +672,7 @@ function renderIngame(status) {
   $('ingame-only-wakfu-hint').hidden = status.canTellWakfu;
   $('ingame-options').hidden = !status.enabled || !status.online;
   const offline = status.enabled && !status.online
-    ? "L'overlay est hors ligne : change le port dans OBS & diagnostic."
+    ? t('display.ingame.offline')
     : '';
   $('ingame-error').textContent = offline;
   // Its twin in the assistant's "Mode joueur" step.
@@ -708,6 +697,8 @@ $('ingame-only-wakfu').addEventListener('click', async () => {
  */
 function renderHudTuto(host) {
   const tuto = $('hud-tuto-tpl').content.firstElementChild.cloneNode(true);
+  // A template's content is out of the page's reach: translate the copy.
+  I18N.apply(tuto);
   // The overlay as the game shows it (same look as the Affichage preview),
   // laid out with the user's settings, at a size that fits the scene.
   const iconSize = 32;
@@ -734,7 +725,7 @@ function renderHudTuto(host) {
   overlay.querySelector('.pv-damage').hidden = state.layout.damageCounterEnabled === false;
   overlay.querySelector('.pv-support').hidden = state.layout.damageCounterEnabled === false;
   const fight = state.layout.damageCounterMode === 'fight';
-  overlay.querySelector('.td-tag').textContent = fight ? 'Combat' : 'Tour';
+  overlay.querySelector('.td-tag').textContent = t(fight ? 'overlay.fight' : 'overlay.turn');
   const modes = tuto.querySelectorAll('.tuto-modes > span');
   modes[0].classList.toggle('on', !fight);
   modes[1].classList.toggle('on', fight);
@@ -791,29 +782,27 @@ async function loadDiagnostics() {
   state.diag = diag;
 
   setDiagCard('card-logs', diag.logsDirExists
-    ? { tone: 'ok', value: 'Dossier trouvé', title: diag.logsDir }
-    : { tone: 'bad', value: 'Dossier introuvable', title: diag.logsDir });
-  setSideStatus('side-logs-dot', 'side-logs-value', diag.logsDirExists ? 'ok' : 'bad', diag.logsDirExists ? 'trouvés' : 'introuvables');
+    ? { tone: 'ok', value: t('diag.logs.found'), title: diag.logsDir }
+    : { tone: 'bad', value: t('diag.logs.missing'), title: diag.logsDir });
+  setSideStatus('side-logs-dot', 'side-logs-value', diag.logsDirExists ? 'ok' : 'bad', t(diag.logsDirExists ? 'side.logs.found' : 'side.logs.missing'));
 
   const clients = diag.overlayClients;
   if (diag.overlayError) {
-    setDiagCard('card-obs', { tone: 'bad', label: 'Overlay hors ligne', value: diag.overlayError });
-    setSideStatus('side-obs-dot', 'side-obs-value', 'bad', 'overlay HS');
+    setDiagCard('card-obs', { tone: 'bad', label: t('diag.obs.offline'), value: diag.overlayError });
+    setSideStatus('side-obs-dot', 'side-obs-value', 'bad', t('side.obs.down'));
   } else {
     setDiagCard('card-obs', {
       tone: clients > 0 ? 'ok' : 'warn',
-      label: `Overlay · ${clients} client${clients > 1 ? 's' : ''}`,
-      value: clients > 0 ? 'OBS connecté' : 'OBS non connecté',
+      label: tn('diag.obs.clients', clients),
+      value: t(clients > 0 ? 'diag.obs.connected' : 'diag.obs.notConnected'),
     });
-    setSideStatus('side-obs-dot', 'side-obs-value', clients > 0 ? 'ok' : 'warn', clients > 0 ? 'connecté' : 'non connecté');
+    setSideStatus('side-obs-dot', 'side-obs-value', clients > 0 ? 'ok' : 'warn', t(clients > 0 ? 'side.obs.connected' : 'side.obs.notConnected'));
   }
   $('last-cast').textContent = formatAgo(diag.lastCastAt);
 
   $('overlay-url').textContent = diag.overlayUrl;
-  $('obs-loader-path').textContent = diag.obsLoaderPath || 'indisponible (écriture impossible)';
-  $('overlay-error').textContent = diag.overlayError
-    ? `L'overlay est hors ligne (${diag.overlayError}) : change le port ci-dessous.`
-    : '';
+  $('obs-loader-path').textContent = diag.obsLoaderPath || t('obs.loader.unavailable');
+  $('overlay-error').textContent = diag.overlayError ? t('obs.offline', { error: diag.overlayError }) : '';
 
   // Don't clobber what the user is actively typing.
   if (document.activeElement !== $('overlay-port-input')) $('overlay-port-input').value = diag.overlayPort;
@@ -822,7 +811,7 @@ async function loadDiagnostics() {
   renderWizardObsStatus();
 }
 
-setInterval(loadDiagnostics, 2000);
+I18N.ready.then(() => setInterval(loadDiagnostics, 2000));
 
 $('obs-method').addEventListener('click', (e) => {
   const value = e.target.closest('button')?.dataset.value;
@@ -842,10 +831,10 @@ async function applyOverlayPort() {
   const result = await api.setOverlayPort(input.value.trim());
   input.classList.toggle('invalid', !result.ok);
   if (!result.ok) {
-    $('overlay-port-error').textContent = result.error || 'Port invalide.';
+    $('overlay-port-error').textContent = I18N.error(result.error) || t('config.port.invalid');
     return;
   }
-  showToast('Port changé — pense à mettre à jour l\'URL dans OBS.');
+  showToast(t('config.port.changed'));
   await loadDiagnostics();
 }
 
@@ -859,10 +848,10 @@ async function applyLogsDir() {
   const result = await api.setLogsDir(input.value);
   input.classList.toggle('invalid', !result.ok);
   if (!result.ok) {
-    $('logs-dir-error').textContent = result.error || 'Chemin invalide.';
+    $('logs-dir-error').textContent = I18N.error(result.error) || t('config.logsDir.invalid');
     return;
   }
-  showToast('Dossier de logs changé.');
+  showToast(t('config.logsDir.changed'));
   await loadDiagnostics();
 }
 
@@ -879,7 +868,7 @@ function renderLaunchAtLogin({ available, enabled, reason }) {
   setSwitch($('launch-at-login'), enabled);
   $('launch-at-login').disabled = !available;
   $('launch-at-login-hint').hidden = available;
-  if (reason) $('launch-at-login-hint').textContent = reason;
+  if (reason) $('launch-at-login-hint').textContent = I18N.error(reason);
 }
 
 $('launch-at-login').addEventListener('click', async (e) => {
@@ -893,20 +882,20 @@ const MAX_DEBUG_ENTRIES = 50;
 const debugLog = $('debug-log');
 
 function debugEntryView(entry) {
-  const heroClass = CLASS_LABELS.get(entry.heroClass);
+  const heroClass = classLabel(entry.heroClass);
   const who = heroClass ? `${entry.characterName} (${heroClass})` : entry.characterName;
-  const spell = entry.spellName ? ` · ${entry.spellName}` : '';
+  const spell = entry.spellName ? ` · ${I18N.spell(entry.spellName)}` : '';
   switch (entry.status) {
     case 'broadcast':
       return entry.iconMissing
-        ? { tone: 'err', kind: 'erreur', msg: `${who}${spell} — sort sans icône connue` }
-        : { tone: 'ok', kind: 'affiché', msg: `${who}${spell}` };
+        ? { tone: 'err', kind: t('activity.kind.error'), msg: t('activity.noIcon', { cast: `${who}${spell}` }) }
+        : { tone: 'ok', kind: t('activity.kind.shown'), msg: `${who}${spell}` };
     case 'test':
-      return { tone: 'ok', kind: 'test', msg: `${who}${spell}` };
+      return { tone: 'ok', kind: t('activity.kind.test'), msg: `${who}${spell}` };
     case 'ignored-untracked':
-      return { tone: 'muted', kind: 'ignoré', msg: `${entry.characterName} · héros en pause` };
+      return { tone: 'muted', kind: t('activity.kind.ignored'), msg: t('activity.paused', { name: entry.characterName }) };
     case 'ignored-unmatched':
-      return { tone: 'muted', kind: 'ignoré', msg: `${entry.characterName} · personnage non suivi` };
+      return { tone: 'muted', kind: t('activity.kind.ignored'), msg: t('activity.untracked', { name: entry.characterName }) };
     default:
       return { tone: 'muted', kind: entry.status, msg: who };
   }
@@ -914,13 +903,13 @@ function debugEntryView(entry) {
 
 function showEmptyDebugLog() {
   debugLog.innerHTML = '';
-  debugLog.append(el('li', { class: 'empty', text: 'En attente d\'un sort détecté dans les logs…' }));
+  debugLog.append(el('li', { class: 'empty', text: t('activity.waiting') }));
 }
 
 function addDebugEntry(entry) {
   debugLog.querySelector('.empty')?.remove();
   const view = debugEntryView(entry);
-  const time = new Date(entry.timestamp || Date.now()).toLocaleTimeString('fr-FR');
+  const time = new Date(entry.timestamp || Date.now()).toLocaleTimeString(I18N.locale);
   debugLog.prepend(el('li', { class: view.tone }, [
     el('span', { class: 't', text: time }),
     el('span', { class: 'k', text: view.kind }),
@@ -939,17 +928,21 @@ $('clear-debug-log').addEventListener('click', showEmptyDebugLog);
 // ── Mises à jour ─────────────────────────────────────────────────────────
 
 const UPDATE_STATUS_LABELS = {
-  checking: 'Recherche…',
-  available: (p) => `v${p.version} disponible`,
-  'not-available': 'À jour',
-  downloading: (p) => `Téléchargement ${Math.round(p.percent || 0)} %`,
-  downloaded: (p) => `v${p.version} prête — redémarre`,
-  error: 'Erreur de vérification',
+  checking: () => t('update.checking'),
+  available: (p) => t('update.available', { version: p.version }),
+  'not-available': () => t('update.upToDate'),
+  downloading: (p) => t('update.downloading', { n: Math.round(p.percent || 0) }),
+  downloaded: (p) => t('update.downloaded', { version: p.version }),
+  error: () => t('update.error'),
 };
 
+/** The last status shown, to show it again in another language. */
+let lastUpdateStatus = null;
+
 function renderUpdateStatus(payload) {
+  lastUpdateStatus = payload;
   const label = UPDATE_STATUS_LABELS[payload.status];
-  const text = typeof label === 'function' ? label(payload) : (label || '');
+  const text = label ? label(payload) : '';
   $('update-status').textContent = text;
   $('update-status').title = payload.status === 'error' ? (payload.message || '') : text;
   $('update-check-btn').disabled = payload.status === 'checking' || payload.status === 'downloading';
@@ -960,12 +953,10 @@ $('app-version').addEventListener('click', () => api.showWhatsNew());
 $('open-changelog').addEventListener('click', () => api.showWhatsNew());
 $('open-donate').addEventListener('click', () => api.openDonateLink().catch(() => {}));
 // Not Ankama's: said at the bottom of every page.
-const LEGAL_NOTE = 'Application non officielle, non affiliée à Ankama. WAKFU est une marque d’Ankama. '
-  + 'Les illustrations et données du jeu restent sa propriété.';
 document.querySelectorAll('main.view').forEach((view) => {
   const note = document.createElement('p');
   note.className = 'legal-note';
-  note.textContent = LEGAL_NOTE;
+  note.dataset.i18n = 'legal.note';
   view.append(note);
 });
 
@@ -981,15 +972,15 @@ async function renderPackStatus() {
   let text;
   let tone = '';
   if (pack.busy) {
-    text = 'téléchargement en cours…';
+    text = t('pack.busy');
   } else if (pack.error) {
-    text = version ? `version ${version} · la mise à jour a échoué, nouvel essai bientôt` : 'pas encore téléchargé : le téléchargement a échoué, nouvel essai bientôt';
+    text = version ? t('pack.failedWithVersion', { version }) : t('pack.failed');
     tone = 'warn';
   } else if (!pack.items) {
-    text = 'objets pas encore téléchargés';
+    text = t('pack.noItems');
     tone = 'warn';
   } else {
-    text = `version ${version}${pack.checked ? ' · à jour' : ''}`;
+    text = t(pack.checked ? 'pack.upToDate' : 'pack.version', { version });
     tone = 'ok';
   }
   el.textContent = text;
@@ -998,14 +989,13 @@ async function renderPackStatus() {
   // While it moves, the line follows.
   if (pack.busy || pack.error || !pack.items) packTimer = setTimeout(renderPackStatus, 5000);
 }
-renderPackStatus();
 api.onPackChanged(renderPackStatus);
 
 $('open-recap').addEventListener('click', () => api.showRecap());
 $('open-farm').addEventListener('click', () => api.showFarmList());
 api.hasUnseenFights().then((unseen) => { $('recap-new').hidden = !unseen; });
 api.onUnseenFights((unseen) => { $('recap-new').hidden = !unseen; });
-api.onUpdateStatus(renderUpdateStatus);
+I18N.ready.then(() => api.onUpdateStatus(renderUpdateStatus));
 
 // ── Assistant de premier lancement ───────────────────────────────────────
 
@@ -1014,7 +1004,7 @@ const WIZARD_LAST_STEP = 4;
 const wizard = { step: 1, name: '', cls: '', heroName: null, mode: null, tested: false };
 
 function wizardStepLabels() {
-  return ['Ton personnage', 'Stream ou jeu', wizard.mode === 'hud' ? 'Affichage tête haute' : 'Ajouter à OBS', 'Tester'];
+  return [t('wizard.label.hero'), t('wizard.label.mode'), t(wizard.mode === 'hud' ? 'wizard.label.hud' : 'wizard.label.obs'), t('wizard.label.test')];
 }
 
 function openWizard() {
@@ -1039,7 +1029,7 @@ async function closeWizard() {
 function renderWizardClasses() {
   const grid = $('wz-classes');
   grid.innerHTML = '';
-  for (const [slug, label] of CLASSES) {
+  for (const [slug, label] of classes()) {
     const emblem = classEmblem(slug);
     const mark = emblem ? el('img', { src: emblem, alt: '' }) : el('span', { text: label.slice(0, 2) });
     grid.append(el('button', {
@@ -1060,7 +1050,7 @@ function renderWizardObsStatus() {
   if ($('wizard').hidden || !state.diag) return;
   const connected = state.diag.overlayClients > 0;
   $('wz-obs').classList.toggle('connected', connected);
-  $('wz-obs-text').textContent = connected ? 'OBS est connecté à l’overlay.' : 'En attente de la connexion d’OBS…';
+  $('wz-obs-text').textContent = t(connected ? 'wizard.obs.connected' : 'wizard.obs.waiting');
   $('wz-url').textContent = state.diag.overlayUrl;
   if (wizard.step === 4) renderWizardChecks();
 }
@@ -1070,11 +1060,11 @@ function renderWizardChecks() {
   const connected = state.diag?.overlayClients > 0;
   const shown = state.ingame.enabled && state.ingame.online;
   const checks = [
-    { ok: Boolean(wizard.heroName), label: wizard.heroName ? 'Personnage ajouté' : 'Aucun personnage ajouté' },
+    { ok: Boolean(wizard.heroName), label: t(wizard.heroName ? 'wizard.check.hero' : 'wizard.check.noHero') },
     hud
-      ? { ok: shown, label: shown ? 'Affichage tête haute activé' : 'Affichage tête haute pas activé' }
-      : { ok: connected, label: connected ? 'OBS connecté à l’overlay' : 'OBS pas encore connecté' },
-    { ok: wizard.tested, label: wizard.tested ? 'Sort de test envoyé' : 'Sort de test pas encore envoyé' },
+      ? { ok: shown, label: t(shown ? 'wizard.check.hudOn' : 'wizard.check.hudOff') }
+      : { ok: connected, label: t(connected ? 'wizard.check.obsOn' : 'wizard.check.obsOff') },
+    { ok: wizard.tested, label: t(wizard.tested ? 'wizard.check.tested' : 'wizard.check.notTested') },
   ];
   const list = $('wz-checks');
   list.innerHTML = '';
@@ -1112,9 +1102,7 @@ function renderWizard() {
   const { width, height } = overlaySize();
   $('wz-w').textContent = width;
   $('wz-h').textContent = height;
-  $('wz-test-lead').textContent = wizard.mode === 'hud'
-    ? 'Envoie un sort factice : il apparaît en haut à droite de ton écran.'
-    : 'Envoie un sort factice, puis regarde ta scène OBS.';
+  $('wz-test-lead').textContent = t(wizard.mode === 'hud' ? 'wizard.test.lead.hud' : 'wizard.test.lead.obs');
 
   if (wizard.step === 1) renderWizardClasses();
   if (wizard.step === 2) renderWizardModes();
@@ -1127,12 +1115,12 @@ function renderWizard() {
 async function saveWizardHero() {
   const name = $('wz-name').value.trim();
   $('wz-error').textContent = '';
-  if (!name) { $('wz-error').textContent = 'Indique le nom exact de ton personnage.'; $('wz-name').focus(); return false; }
-  if (!wizard.cls) { $('wz-error').textContent = 'Choisis sa classe.'; return false; }
+  if (!name) { $('wz-error').textContent = t('wizard.error.name'); $('wz-name').focus(); return false; }
+  if (!wizard.cls) { $('wz-error').textContent = t('wizard.error.class'); return false; }
 
   if (wizard.heroName) {
     const ok = await api.updateHero(wizard.heroName, { characterName: name, class: wizard.cls });
-    if (!ok) { $('wz-error').textContent = 'Ce nom de personnage existe déjà.'; return false; }
+    if (!ok) { $('wz-error').textContent = t('heroes.error.exists'); return false; }
   } else if (state.heroes.some((h) => h.characterName === name)) {
     // Already in the roster (assistant re-run): just make sure it's tracked with that class.
     await api.updateHero(name, { class: wizard.cls });
@@ -1141,7 +1129,7 @@ async function saveWizardHero() {
     const used = new Set(state.heroes.map((h) => rgbToHex(h.color)));
     const color = PALETTE.find((c) => !used.has(c)) || PALETTE[0];
     const ok = await api.addHero({ characterName: name, class: wizard.cls, color: hexToRgb(color) });
-    if (!ok) { $('wz-error').textContent = 'Ce nom de personnage existe déjà.'; return false; }
+    if (!ok) { $('wz-error').textContent = t('heroes.error.exists'); return false; }
   }
   wizard.heroName = name;
   await refreshHeroes();
@@ -1150,7 +1138,7 @@ async function saveWizardHero() {
 
 /** Step 2 → 3: a mode is chosen; "Mode joueur" turns the in-game window on. */
 async function saveWizardMode() {
-  if (!wizard.mode) { $('wz-mode-error').textContent = 'Choisis un des deux modes.'; return false; }
+  if (!wizard.mode) { $('wz-mode-error').textContent = t('wizard.error.mode'); return false; }
   if (wizard.mode === 'hud' && !state.ingame.enabled) renderIngame(await api.setIngameOverlay(true));
   return true;
 }
@@ -1183,9 +1171,58 @@ $('wz-finish').addEventListener('click', closeWizard);
 $('wizard-skip').addEventListener('click', closeWizard);
 $('rerun-wizard').addEventListener('click', openWizard);
 
+// ── Langue ───────────────────────────────────────────────────────────────
+
+const LANGUAGE_NAMES = { fr: 'Français', en: 'English', es: 'Español' };
+
+/**
+ * The language pickers (the sidebar's and the assistant's): short names, the
+ * detail of "Auto" (the game's language, once known) in their tooltip.
+ */
+async function renderLanguagePicker() {
+  const info = await api.getLanguage();
+  const game = info.game && I18N.has(`lang.name.${info.game}`) ? t(`lang.name.${info.game}`) : null;
+  const tip = info.setting === 'auto' ? (game ? t('lang.auto.game', { game }) : t('lang.auto')) : t('lang.title');
+  document.querySelectorAll('select[data-lang-picker]').forEach((select) => {
+    select.replaceChildren(
+      el('option', { value: 'auto', text: t('lang.autoShort') }),
+      ...info.languages.map((code) => el('option', { value: code, text: LANGUAGE_NAMES[code] || code })),
+    );
+    select.value = info.setting;
+    select.closest('label').title = tip;
+    select.setAttribute('aria-label', `${t('lang.title')} · ${tip}`);
+  });
+}
+
+document.querySelectorAll('select[data-lang-picker]').forEach((select) => {
+  select.addEventListener('change', async (e) => {
+    await api.setLanguage(e.target.value);
+    renderLanguagePicker();
+  });
+});
+
+/** Everything the scripts wrote, again in the new language (the HTML is redone by I18N). */
+function rerender() {
+  applyPlatformLabels();
+  renderLanguagePicker();
+  renderHeroes();
+  renderLayout();
+  renderIngame(state.ingame);
+  renderPackStatus();
+  if (lastUpdateStatus) renderUpdateStatus(lastUpdateStatus);
+  if (!debugLog.querySelector('li:not(.empty)')) showEmptyDebugLog();
+  if (!$('wizard').hidden) renderWizard();
+  loadDiagnostics();
+}
+
 // ── Init ─────────────────────────────────────────────────────────────────
 
 async function init() {
+  await I18N.ready;
+  applyPlatformLabels();
+  renderLanguagePicker();
+  renderPackStatus();
+  I18N.onChange(rerender);
   const s = await api.getState();
   state.heroes = s.heroes;
   state.tracked = new Set(s.trackedCharacterNames);

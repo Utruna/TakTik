@@ -3,28 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nouveautés — Taktik</title>
+  <title data-i18n="whatsnew.title">Nouveautés — Taktik</title>
   <link rel="stylesheet" href="../settings/settings.css">
   <link rel="stylesheet" href="whatsnew.css">
 </head>
 <body>
   <div class="wn">
     <header class="wn-head">
-      <div class="eyebrow accent">Nouveautés</div>
+      <div class="eyebrow accent" data-i18n="whatsnew.eyebrow">Nouveautés</div>
       <h1 id="wn-title">Taktik</h1>
     </header>
     <main class="wn-notes" id="wn-notes"></main>
     <footer class="wn-foot">
       <div class="wn-links">
-        <button type="button" class="link-btn accent-link" id="wn-all" hidden>Voir tout l'historique des versions</button>
-        <button type="button" class="link-btn wn-donate" id="wn-donate" title="Ouvre la page Ko-fi dans le navigateur">
+        <button type="button" class="link-btn accent-link" id="wn-all" hidden data-i18n="whatsnew.all">Voir tout l'historique des versions</button>
+        <button type="button" class="link-btn wn-donate" id="wn-donate" title="Ouvre la page Ko-fi dans le navigateur" data-i18n-title="whatsnew.donate.title">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-          <span>Soutenir le projet</span>
+          <span data-i18n="whatsnew.donate">Soutenir le projet</span>
         </button>
       </div>
-      <button type="button" class="btn primary" id="wn-close">C'est noté</button>
+      <button type="button" class="btn primary" id="wn-close" data-i18n="whatsnew.close">C'est noté</button>
     </footer>
   </div>
+  <script src="../i18n/i18n.js"></script>
   <script src="whatsnew.js"></script>
 </body>
 </html>

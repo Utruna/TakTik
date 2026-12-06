@@ -43,6 +43,9 @@ pub struct Catalog {
     item_icons: HashMap<String, u64>,
     /// The game's recipes (from Ankama's public game data, via the pack).
     crafts: Crafts,
+    /// language -> { "spells": { French name: name }, "items": { … } }, from
+    /// the pack (see icon_pack::load_names).
+    names: Map<String, Value>,
 }
 
 /// An item a recipe names, as a product or an ingredient.
@@ -134,6 +137,40 @@ impl Crafts {
 
 impl Catalog {
     /// Adds the icon pack's items (name -> icon id).
+    /// Adds the spells' and items' names in other languages.
+    pub fn with_names(mut self, names: Map<String, Value>) -> Self {
+        self.names = names;
+        self
+    }
+
+    /// The spells' and items' names in this language, by French name, for
+    /// the pages: `{ "spells": {…}, "items": {…} }` (empty in French).
+    pub fn names_in(&self, lang: &str) -> Value {
+        self.names.get(lang).cloned().unwrap_or_else(|| json!({ "spells": {}, "items": {} }))
+    }
+
+    /// An item's name in this language (its French name when unknown).
+    pub fn item_name<'a>(&'a self, lang: &str, name: &'a str) -> &'a str {
+        self.names.get(lang).and_then(|n| n["items"].get(name)).and_then(Value::as_str).unwrap_or(name)
+    }
+
+    /// The other way round, for the log read in another language (see log_lang).
+    pub fn log_names(&self) -> crate::log_lang::Names {
+        let mut names = crate::log_lang::Names::default();
+        for (lang, tables) in &self.names {
+            for (kind, into) in [("spells", &mut names.spells), ("items", &mut names.items)] {
+                let reversed: HashMap<String, String> = tables[kind]
+                    .as_object()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|(french, other)| Some((other.as_str()?.to_string(), french.clone())))
+                    .collect();
+                into.insert(lang.clone(), reversed);
+            }
+        }
+        names
+    }
+
     pub fn with_items(mut self, items: HashMap<String, u64>) -> Self {
         self.item_icons = items;
         self
@@ -245,23 +282,24 @@ impl Catalog {
         self.item_icons.get(name).copied()
     }
 
-    /// Items whose name holds `query` (case and accents aside): the ones
-    /// starting with it first, then the shortest names, at most `limit`.
-    pub fn search_items(&self, query: &str, limit: usize) -> Vec<(&str, u64)> {
+    /// Items whose name in `lang` holds `query` (case and accents aside):
+    /// the ones starting with it first, then the shortest names, at most
+    /// `limit`. Each as (French name, name in `lang`, icon id).
+    pub fn search_items(&self, query: &str, limit: usize, lang: &str) -> Vec<(&str, &str, u64)> {
         let query = fold(query.trim());
         if query.is_empty() {
             return Vec::new();
         }
-        let mut found: Vec<(bool, &str, u64)> = self
+        let mut found: Vec<(bool, &str, &str, u64)> = self
             .item_icons
             .iter()
             .filter_map(|(name, id)| {
-                let folded = fold(name);
-                folded.find(&query).map(|at| (at != 0, name.as_str(), *id))
+                let shown = self.item_name(lang, name);
+                fold(shown).find(&query).map(|at| (at != 0, name.as_str(), shown, *id))
             })
             .collect();
-        found.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.chars().count().cmp(&b.1.chars().count())).then(a.1.cmp(b.1)));
-        found.into_iter().take(limit).map(|(_, name, id)| (name, id)).collect()
+        found.sort_by(|a, b| a.0.cmp(&b.0).then(a.2.chars().count().cmp(&b.2.chars().count())).then(a.2.cmp(b.2)));
+        found.into_iter().take(limit).map(|(_, name, shown, id)| (name, shown, id)).collect()
     }
 }
 
@@ -276,6 +314,7 @@ pub fn fold(text: &str) -> String {
             'ô' | 'ö' | 'ó' | 'ò' | 'õ' => 'o',
             'û' | 'ü' | 'ù' | 'ú' => 'u',
             'ç' => 'c',
+            'ñ' => 'n',
             'ÿ' => 'y',
             '\u{2019}' => '\'',
             other => other,
@@ -348,6 +387,7 @@ impl Catalog {
             preview_pool: Value::Array(preview_pool),
             item_icons: HashMap::new(),
             crafts: Crafts::default(),
+            names: Map::new(),
         }
     }
 
