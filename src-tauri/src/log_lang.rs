@@ -374,4 +374,27 @@ mod tests {
         assert_eq!(fr("[Información (juego)] Has recogido 3x Piel de Jalató ."), "[Information (jeu)] Vous avez ramassé 3x Piel de Jalató .");
         assert_eq!(fr("[Información (juego)] Has ganado 64 kamas."), "[Information (jeu)] Vous avez gagné 64 kamas.");
     }
+
+    /// Shapes seen in a real Spanish log: lower-case tags, two spaces before
+    /// them (kept, as in French), a capitalised "Armadura".
+    #[test]
+    fn spanish_lines_as_the_game_writes_them() {
+        assert_eq!(
+            fr("[Información (combate)] Lueur Grenat: +1.270 PdV (neutral - robo de vida)"),
+            "[Information (combat)] Lueur Grenat: +1270 PV (Neutre - Vol de vie)"
+        );
+        assert_eq!(
+            fr("[Información (combate)] Miluba: -959 PdV  (agua) (¡Anticipación!)"),
+            "[Information (combat)] Miluba: -959 PV  (Eau) (Parade !)"
+        );
+        assert_eq!(fr("[Información (combate)] Lueur Etherique: 1.250 Armadura"), "[Information (combat)] Lueur Etherique: 1250 Armure");
+        assert_eq!(
+            fr("[Información (combate)] Lueur Opale lanza el hechizo Luz Mala. (Crítico)"),
+            "[Information (combat)] Lueur Opale lance le sort Luz Mala (Critiques)"
+        );
+        assert_eq!(
+            fr("[Información (juego)] Has recogido 2x Anillo de balí imperial ."),
+            "[Information (jeu)] Vous avez ramassé 2x Anillo de balí imperial ."
+        );
+    }
 }

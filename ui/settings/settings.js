@@ -1186,7 +1186,8 @@ async function renderLanguagePicker() {
   document.querySelectorAll('select[data-lang-picker]').forEach((select) => {
     select.replaceChildren(
       el('option', { value: 'auto', text: t('lang.autoShort') }),
-      ...info.languages.map((code) => el('option', { value: code, text: LANGUAGE_NAMES[code] || code })),
+      // The international code (FR, EN, ES): fits the narrowest sidebar.
+      ...info.languages.map((code) => el('option', { value: code, text: code.toUpperCase(), title: LANGUAGE_NAMES[code] || code })),
     );
     select.value = info.setting;
     select.closest('label').title = tip;

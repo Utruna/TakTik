@@ -1,3 +1,19 @@
+## v2.6.0
+
+### Taktik parle trois langues : français, anglais et espagnol
+
+Après l'anglais en 2.5.0, voici l'espagnol : toute l'appli existe maintenant en trois langues, à choisir avec le petit globe en haut de la barre latérale (ou **Auto**, qui suit la langue du jeu). Tout est traduit : réglages, assistant de démarrage, récap des combats, liste de farm, fenêtre de suivi, overlay OBS et affichage tête haute.
+
+- **Jeu en espagnol** : l'appli lit les logs espagnols (sorts, dégâts, soins, armure, butin, kamas) et, en langue **Auto**, passe en espagnol d'elle-même.
+- **Noms du jeu** : objets, sorts et classes sous leur nom espagnol officiel.
+- **Nouveautés** : en espagnol, elles s'affichent en anglais, en attendant leur traduction.
+
+### Améliorations
+
+- **Sélecteur de langue** : il affiche le code de la langue (FR, EN, ES), lisible même dans une barre latérale étroite.
+- **Barre latérale** : dans une fenêtre peu haute, elle se resserre au lieu de défiler, et un libellé trop long se termine par « … » au lieu de l'élargir.
+- **Guide de l'affichage tête haute** : son texte est maintenant traduit, il restait en français.
+
 ## v2.5.0
 
 ### Taktik parle anglais

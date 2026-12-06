@@ -10,6 +10,8 @@ Affiche en direct sur ton stream les sorts lancés par tes personnages Wakfu, so
 
 L'application lit les logs de combat du client Wakfu en temps réel. Elle ne garde que les sorts de tes personnages (les autres joueurs et les mobs sont ignorés) et les envoie à une page web transparente que tu ajoutes comme **Source Navigateur** dans OBS.
 
+🌐 L'appli parle **français**, **anglais** et **espagnol** (*English and Spanish available*), et suit toute seule la langue de ton jeu.
+
 **[⬇ Télécharger la dernière version](https://github.com/utruna/taktik/releases/latest)** (Windows, macOS, Linux)
 
 ---
@@ -18,6 +20,7 @@ L'application lit les logs de combat du client Wakfu en temps réel. Elle ne gar
 
 - [Installation et premier lancement](#installation-et-premier-lancement)
 - [Sur macOS et Linux](#sur-macos-et-linux)
+- [Langue de l'appli](#langue-de-lappli)
 - [Gérer tes héros](#gérer-tes-héros)
 - [Régler l'affichage](#régler-laffichage)
 - [Configurer OBS](#configurer-obs)
@@ -56,6 +59,19 @@ Tu peux passer l'assistant et tout configurer à la main. Tu peux aussi le relan
 L'appli vit ensuite dans la **zone de notification Windows** (souvent rangée derrière la flèche `^` à côté de l'horloge). Fermer la fenêtre ne quitte **pas** l'appli : le suivi continue en arrière-plan pendant le stream. Pour la fermer complètement : clic droit sur l'icône → **Quitter**.
 
 En arrière-plan, fenêtre fermée, l'appli occupe environ 5 Mo de mémoire.
+
+---
+
+## Langue de l'appli
+
+Taktik existe en **français**, en **anglais** et en **espagnol**. La langue se choisit avec le petit globe à côté de **Taktik**, en haut de la barre latérale, et dès la première page de l'assistant :
+
+- **Auto** (par défaut) : l'appli prend la langue de ton jeu dès qu'elle la repère dans ses logs, sinon celle de Windows ;
+- **FR**, **EN** ou **ES** : la langue de ton choix, quelle que soit celle du jeu.
+
+Tout suit : réglages, assistant, récap des combats, liste de farm, fenêtre de suivi, overlay OBS, affichage tête haute et menu de la zone de notification. Les objets, les sorts et les classes s'affichent sous leur nom officiel dans cette langue. Changer de langue met à jour les fenêtres ouvertes, sans relancer l'appli.
+
+Le jeu peut être dans n'importe laquelle des trois langues, même différente de celle de l'appli : les logs sont lus pareil. Seuls les noms des monstres restent ceux que le jeu écrit.
 
 ---
 
@@ -400,7 +416,9 @@ Les deux updaters ne voient que les releases **publiées**, pas les brouillons.
 - `src-tauri/src/fight_recap.rs` : enregistrement des combats pour le récap (sorts, coups, soins, armure, dégâts subis)
 - `src-tauri/src/saved_fights.rs` : combats sauvegardés du récap (`saved_fights.json`)
 - `src-tauri/src/ingame_window.rs` : fenêtre de l'affichage tête haute (barre de contrôle, déplacement, taille)
-- `src-tauri/src/whats_new.rs` : fenêtre Nouveautés, tirée de `CHANGELOG.md`
+- `src-tauri/src/whats_new.rs` : fenêtre Nouveautés, tirée de `CHANGELOG.md` (et de `CHANGELOG.en.md` quand l'appli n'est pas en français)
+- `src-tauri/src/i18n.rs` : langue de l'appli (choisie, ou celle du jeu) et textes côté Rust (zone de notification, titres, boîtes de dialogue)
+- `src-tauri/src/log_lang.rs` : lecture des logs anglais et espagnols (remis en français pour le reste de l'appli)
 - `src-tauri/src/settings.rs` : enregistrement des réglages
 - `src-tauri/src/overlay_server.rs` : petit serveur HTTP/SSE de l'overlay
 - `src-tauri/src/loader_page.rs` : génère `overlay-obs.html` (méthode Fichier local)
@@ -412,10 +430,20 @@ Les deux updaters ne voient que les releases **publiées**, pas les brouillons.
 - `ui/overlay/` : page servie à OBS (et à l'affichage tête haute, avec `?ingame`)
 - `ui/recap/` : fenêtre du récap des combats
 - `ui/whatsnew/` : fenêtre Nouveautés
+- `ui/i18n/` : textes des fenêtres dans chaque langue (`texts.json`) et leur application aux pages (`i18n.js`)
 - `ui/assets/icons/` : icônes des sorts (par classe) et logos de classe (`classes/`)
 - `data/spellIcons.json` : table nom de sort → icône, générée par `tools/scrape_spell_icons.js`
 
 `ui/` et `data/` sont embarqués dans l'exe : la même copie sert la fenêtre de réglages et l'overlay.
+
+### Ajouter une langue
+
+1. `ui/i18n/texts.json` : une colonne par langue (`"fr"`, `"en"`, `"es"`…) pour chaque texte. Les `{n}`, `{name}`… et les balises HTML doivent rester identiques.
+2. `src-tauri/src/i18n.rs` : son code dans `UI_LANGUAGES` et sa colonne dans `TEXTS`.
+3. `ui/overlay/client.js` : ses quelques textes dans `TEXTS`.
+4. Pour lire le jeu dans cette langue : ses phrases de combat dans `src-tauri/src/log_lang.rs`.
+
+Les tests vérifient que chaque texte utilisé par les pages existe dans chaque langue.
 
 Les réglages sont enregistrés dans `%APPDATA%\Taktik\settings.json` (macOS : `~/Library/Application Support/Taktik/`, Linux : `~/.config/taktik/`). Ce dossier est séparé de l'installation : les réglages survivent à une réinstallation.
 

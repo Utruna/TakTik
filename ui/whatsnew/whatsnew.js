@@ -65,8 +65,8 @@ async function render(since) {
     ? notes.map((note, i) => [
       i > 0 ? '<hr>' : '',
       labelled ? `<div class="wn-version">v${escapeHtml(note.version)}</div>` : '',
-      // English app, notes not translated yet: said once, above them.
-      note.lang !== I18N.lang && t('whatsnew.frenchOnly') ? `<p class="wn-lang-note">${escapeHtml(t('whatsnew.frenchOnly'))}</p>` : '',
+      // Notes not in the app's language yet: said once, above them.
+      note.lang !== I18N.lang ? `<p class="wn-lang-note">${escapeHtml(t('whatsnew.onlyIn', { lang: t(`lang.name.${note.lang}`) }))}</p>` : '',
       renderMarkdown(note.markdown),
     ].join('')).join('\n')
     : `<p>${escapeHtml(t('whatsnew.none'))}</p>`;

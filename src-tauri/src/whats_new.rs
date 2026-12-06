@@ -145,10 +145,11 @@ pub fn release_notes(app: &AppHandle, since: Option<&str>) -> Value {
     json!({ "version": current, "notes": translated(notes(CHANGELOG, &current, since), lang, CHANGELOG_EN) })
 }
 
-/// Each note in `lang` when that changelog has its version (`"lang"` says
-/// which language it ended up in).
+/// Each note in English for an app not in French, when the English changelog
+/// has its version (`"lang"` says which language it ended up in): there's no
+/// Spanish changelog, and English reads better than French to most players.
 pub fn translated(notes: Vec<Value>, lang: &str, english: &str) -> Vec<Value> {
-    let english = if lang == "en" { sections(english) } else { Vec::new() };
+    let english = if lang == "fr" { Vec::new() } else { sections(english) };
     notes
         .into_iter()
         .map(|mut note| {

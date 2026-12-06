@@ -1,4 +1,4 @@
-//! The app's language: French or English (Spanish to come), chosen in the
+//! The app's language: French, English or Spanish, chosen in the
 //! settings or, on "auto", the language the game writes its log in (see
 //! log_reader's LogEvent::Language) — before any is seen, the system's.
 //!
@@ -14,7 +14,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::app_state::{AppState, LockExt};
 
 /// The languages the app is translated into, French first (the fallback).
-pub const UI_LANGUAGES: [&str; 2] = ["fr", "en"];
+pub const UI_LANGUAGES: [&str; 3] = ["fr", "en", "es"];
 
 /// What the settings hold: "auto" or one of UI_LANGUAGES.
 pub const AUTO: &str = "auto";
@@ -25,7 +25,7 @@ fn supported(lang: &str) -> Option<&'static str> {
 }
 
 /// The app's language for a game or system language: itself when the app
-/// speaks it, else English (a Spanish player reads English sooner than French).
+/// speaks it, else English (a Portuguese player reads English sooner than French).
 fn closest(lang: &str) -> &'static str {
     let code = lang.split(['-', '_']).next().unwrap_or_default().to_ascii_lowercase();
     supported(&code).unwrap_or("en")
@@ -56,59 +56,32 @@ pub fn current(app: &AppHandle) -> &'static str {
 }
 
 /// Every string the Rust side shows, one column per language of UI_LANGUAGES.
-const TEXTS: &[(&str, [&str; 2])] = &[
-    ("tray.open", ["Ouvrir les réglages", "Open settings"]),
-    ("tray.recap", ["Récap des combats", "Fight recap"]),
-    ("tray.ingame", ["Affichage tête haute", "Heads-up display"]),
-    ("tray.updates", ["Vérifier les mises à jour", "Check for updates"]),
-    ("tray.whatsnew", ["Nouveautés", "What's new"]),
-    ("tray.quit", ["Quitter", "Quit"]),
-    ("title.settings", ["Réglages — Taktik", "Settings — Taktik"]),
-    ("title.recap", ["Récap des combats — Taktik", "Fight recap — Taktik"]),
-    ("title.farm", ["Suivi du farm — Taktik", "Farm tracker — Taktik"]),
-    ("title.whatsnew", ["Nouveautés — Taktik", "What's new — Taktik"]),
-    ("title.ingame", ["Taktik — tête haute", "Taktik — heads-up"]),
-    ("dialog.port.title", ["Port de l'overlay indisponible", "Overlay port unavailable"]),
-    (
-        "dialog.port.body",
-        [
-            "Impossible de démarrer le serveur overlay sur le port {port} ({error}).\nChange le port dans les réglages, panneau Diagnostic.",
-            "Couldn't start the overlay server on port {port} ({error}).\nChange the port in the settings, Diagnostics panel.",
-        ],
-    ),
-    ("dialog.logsDir", ["Choisir le dossier de logs Wakfu", "Choose the Wakfu logs folder"]),
-    ("dialog.update.title", ["Mises à jour", "Updates"]),
-    (
-        "dialog.update.dev",
-        [
-            "Recherche de mise à jour indisponible en développement (build non packagé).",
-            "Checking for updates is unavailable in development (unpackaged build).",
-        ],
-    ),
-    ("dialog.update.upToDate", ["Tu es déjà à jour (v{version}).", "You're up to date (v{version})."]),
-    ("dialog.update.available.title", ["Mise à jour disponible", "Update available"]),
-    (
-        "dialog.update.available.body",
-        [
-            "Une nouvelle version ({version}) est disponible.\n\nTélécharger maintenant ? L'installation se fera au redémarrage de l'application.",
-            "A new version ({version}) is available.\n\nDownload it now? It installs when the app restarts.",
-        ],
-    ),
-    ("dialog.update.download", ["Télécharger", "Download"]),
-    ("dialog.update.later", ["Plus tard", "Later"]),
-    ("dialog.update.ready.title", ["Mise à jour prête", "Update ready"]),
-    (
-        "dialog.update.ready.body",
-        [
-            "La mise à jour vers la version {version} est prête.\n\nRedémarre l'application pour l'installer.",
-            "The update to version {version} is ready.\n\nRestart the app to install it.",
-        ],
-    ),
-    ("dialog.update.restart", ["Redémarrer maintenant", "Restart now"]),
-    (
-        "dialog.update.error",
-        ["Erreur lors de la recherche de mise à jour.\n\n{message}", "Error while checking for updates.\n\n{message}"],
-    ),
+const TEXTS: &[(&str, [&str; 3])] = &[
+    ("tray.open", ["Ouvrir les réglages", "Open settings", "Abrir los ajustes"]),
+    ("tray.recap", ["Récap des combats", "Fight recap", "Resumen de combates"]),
+    ("tray.ingame", ["Affichage tête haute", "Heads-up display", "Superposición en el juego"]),
+    ("tray.updates", ["Vérifier les mises à jour", "Check for updates", "Buscar actualizaciones"]),
+    ("tray.whatsnew", ["Nouveautés", "What's new", "Novedades"]),
+    ("tray.quit", ["Quitter", "Quit", "Salir"]),
+    ("title.settings", ["Réglages — Taktik", "Settings — Taktik", "Ajustes — Taktik"]),
+    ("title.recap", ["Récap des combats — Taktik", "Fight recap — Taktik", "Resumen de combates — Taktik"]),
+    ("title.farm", ["Suivi du farm — Taktik", "Farm tracker — Taktik", "Seguimiento del farmeo — Taktik"]),
+    ("title.whatsnew", ["Nouveautés — Taktik", "What's new — Taktik", "Novedades — Taktik"]),
+    ("title.ingame", ["Taktik — tête haute", "Taktik — heads-up", "Taktik — superposición"]),
+    ("dialog.port.title", ["Port de l'overlay indisponible", "Overlay port unavailable", "Puerto del overlay no disponible"]),
+    ("dialog.port.body", ["Impossible de démarrer le serveur overlay sur le port {port} ({error}).\nChange le port dans les réglages, panneau Diagnostic.", "Couldn't start the overlay server on port {port} ({error}).\nChange the port in the settings, Diagnostics panel.", "No se pudo iniciar el servidor del overlay en el puerto {port} ({error}).\nCambia el puerto en los ajustes, panel Diagnóstico."]),
+    ("dialog.logsDir", ["Choisir le dossier de logs Wakfu", "Choose the Wakfu logs folder", "Elegir la carpeta de logs de Wakfu"]),
+    ("dialog.update.title", ["Mises à jour", "Updates", "Actualizaciones"]),
+    ("dialog.update.dev", ["Recherche de mise à jour indisponible en développement (build non packagé).", "Checking for updates is unavailable in development (unpackaged build).", "La búsqueda de actualizaciones no está disponible en desarrollo (build sin empaquetar)."]),
+    ("dialog.update.upToDate", ["Tu es déjà à jour (v{version}).", "You're up to date (v{version}).", "Ya tienes la última versión (v{version})."]),
+    ("dialog.update.available.title", ["Mise à jour disponible", "Update available", "Actualización disponible"]),
+    ("dialog.update.available.body", ["Une nouvelle version ({version}) est disponible.\n\nTélécharger maintenant ? L'installation se fera au redémarrage de l'application.", "A new version ({version}) is available.\n\nDownload it now? It installs when the app restarts.", "Hay una nueva versión ({version}) disponible.\n\n¿Descargarla ahora? Se instalará al reiniciar la app."]),
+    ("dialog.update.download", ["Télécharger", "Download", "Descargar"]),
+    ("dialog.update.later", ["Plus tard", "Later", "Más tarde"]),
+    ("dialog.update.ready.title", ["Mise à jour prête", "Update ready", "Actualización lista"]),
+    ("dialog.update.ready.body", ["La mise à jour vers la version {version} est prête.\n\nRedémarre l'application pour l'installer.", "The update to version {version} is ready.\n\nRestart the app to install it.", "La actualización a la versión {version} está lista.\n\nReinicia la app para instalarla."]),
+    ("dialog.update.restart", ["Redémarrer maintenant", "Restart now", "Reiniciar ahora"]),
+    ("dialog.update.error", ["Erreur lors de la recherche de mise à jour.\n\n{message}", "Error while checking for updates.\n\n{message}", "Error al buscar actualizaciones.\n\n{message}"]),
 ];
 
 /// A string in this language (French when it has no translation).
@@ -176,7 +149,7 @@ mod tests {
         assert_eq!(effective(AUTO, Some("en")), "en");
         assert_eq!(effective(AUTO, Some("fr")), "fr");
         // Not translated yet: English.
-        assert_eq!(effective(AUTO, Some("es")), "en");
+        assert_eq!(effective(AUTO, Some("es")), "es");
     }
 
     #[test]
@@ -194,13 +167,10 @@ mod tests {
 
     #[test]
     fn every_page_text_is_in_every_language() {
-        // French only: says the notes are French, so it has no French.
-        const NOT_IN_FRENCH: &[&str] = &["whatsnew.frenchOnly"];
         for (key, texts) in page_texts() {
             for lang in UI_LANGUAGES {
                 let text = texts.get(lang).and_then(serde_json::Value::as_str);
-                let allowed_empty = lang == "fr" && NOT_IN_FRENCH.contains(&key.as_str());
-                assert!(text.is_some_and(|t| allowed_empty || !t.is_empty()), "{key} has no {lang}");
+                assert!(text.is_some_and(|t| !t.is_empty()), "{key} has no {lang}");
             }
         }
     }

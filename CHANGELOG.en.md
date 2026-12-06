@@ -1,4 +1,20 @@
 <!-- English release notes, shown in the app when it is in English. Same sections as CHANGELOG.md; a version missing here is shown in French. -->
+## v2.6.0
+
+### Taktik speaks three languages: French, English and Spanish
+
+After English in 2.5.0, here comes Spanish: the whole app now exists in three languages, picked with the small globe at the top of the sidebar (or **Auto**, which follows the game's language). Everything is translated: settings, setup assistant, fight recap, farm list, tracker window, OBS overlay and heads-up display.
+
+- **Game in Spanish**: the app reads Spanish logs (spells, damage, heals, armor, loot, kamas) and, with the language on **Auto**, switches to Spanish by itself.
+- **Game names**: items, spells and classes under their official Spanish names.
+- **What's new**: in Spanish, it shows in English until it's translated.
+
+### Improvements
+
+- **Language picker**: it shows the language's code (FR, EN, ES), readable even in a narrow sidebar.
+- **Sidebar**: in a short window, it tightens instead of scrolling, and a label that's too long ends with "…" instead of widening it.
+- **Heads-up display guide**: its text is now translated; it stayed in French.
+
 ## v2.5.0
 
 ### Taktik speaks English

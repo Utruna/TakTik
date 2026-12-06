@@ -28,6 +28,10 @@ const TEXTS = {
     turn: 'Turn', fight: 'Fight', heals: 'Heals', armor: 'Armor', recap: 'Recap',
     hudBar: 'Heads-up display controls', drag: 'Drag to move', move: 'Move', period: 'Counter period',
   },
+  es: {
+    turn: 'Turno', fight: 'Combate', heals: 'Curas', armor: 'Armadura', recap: 'Resumen',
+    hudBar: 'Controles de la superposición', drag: 'Arrastrar para mover', move: 'Mover', period: 'Periodo del contador',
+  },
 };
 let language = 'fr';
 const tx = (key) => TEXTS[language]?.[key] ?? TEXTS.fr[key];

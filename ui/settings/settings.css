@@ -79,12 +79,15 @@ h2 { margin: 0; font-size: 14px; font-weight: 600; }
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 26px;
-  padding: 22px 14px 18px;
+  /* Tighter in a short window: everything fits without scrolling. */
+  gap: clamp(12px, 2.6vh, 26px);
+  padding: clamp(14px, 2.4vh, 22px) 14px clamp(12px, 2vh, 18px);
   background: var(--bg-deep);
   border-right: 1px solid var(--border-side);
-  /* A short window scrolls the column instead of cutting its bottom off. */
+  /* A short window scrolls the column instead of cutting its bottom off;
+     never sideways: a long label shortens instead (any language). */
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
@@ -98,18 +101,18 @@ h2 { margin: 0; font-size: 14px; font-weight: 600; }
 /* Opens the "Récap des combats" window (ui/recap). */
 .recap-btn {
   position: relative; display: flex; align-items: center; gap: 12px;
-  height: 48px; padding: 0 12px; border-radius: 10px;
+  height: clamp(40px, 5.6vh, 48px); padding: 0 12px; border-radius: 10px;
   border: 1px solid #2b6b64; background: #11211f; color: var(--text);
   font-size: 14px; font-weight: 600; text-align: left;
 }
 .recap-btn:hover { background: #142a27; }
 .recap-btn svg { color: var(--accent); flex-shrink: 0; }
-.recap-btn .grow { white-space: nowrap; }
+.recap-btn .grow { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* A tag on the button's corner: the label keeps its one line. */
 .recap-new { position: absolute; top: -9px; right: 10px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; }
 .nav-link {
   display: flex; align-items: center; gap: 12px;
-  height: 42px; padding: 0 12px; border-radius: 10px;
+  height: clamp(36px, 5vh, 42px); padding: 0 12px; border-radius: 10px;
   text-decoration: none; font-size: 14px; font-weight: 500;
   color: var(--muted);
 }
@@ -138,7 +141,7 @@ h2 { margin: 0; font-size: 14px; font-weight: 600; }
 .warn-text { color: var(--warn); }
 .err-text { color: var(--err); }
 
-.side-footer { display: flex; flex-direction: column; gap: 10px; padding: 0 6px; }
+.side-footer { display: flex; flex-direction: column; gap: clamp(6px, 1.1vh, 10px); padding: 0 6px; }
 .link-btn {
   display: flex; align-items: center; gap: 8px;
   padding: 0; border: none; background: none;
@@ -150,12 +153,12 @@ h2 { margin: 0; font-size: 14px; font-weight: 600; }
 /* The app's language: "Auto" (the game's) or one chosen. */
 /* The app's language, small, at the right of the brand (sidebar and assistant). */
 .lang-pick {
-  position: relative; margin-left: auto; display: flex; align-items: center;
+  position: relative; margin-left: auto; display: flex; align-items: center; min-width: 0;
   color: var(--muted-2);
 }
 .lang-pick svg { position: absolute; left: 7px; pointer-events: none; }
 .lang-select {
-  height: 24px; max-width: 92px; padding: 0 6px 0 23px;
+  height: 24px; min-width: 0; max-width: 92px; padding: 0 6px 0 23px; text-overflow: ellipsis;
   border: 1px solid var(--border-side); border-radius: 6px;
   background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer;
 }
