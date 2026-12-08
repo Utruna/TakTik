@@ -560,7 +560,7 @@ impl CombatTurnTracker {
             *group = LineGroup { at: now, count: 0 };
         }
         group.count += 1;
-        (group.count - 1) % self.copies != 0
+        !(group.count - 1).is_multiple_of(self.copies)
     }
 
     /// A player (or configured hero) in its own right, summons aside.

@@ -1,7 +1,7 @@
 //! Finding Wakfu's logs folder: which of the places it can be is picked.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, SystemTime};
 
@@ -18,7 +18,7 @@ fn temp_dir(prefix: &str) -> PathBuf {
 }
 
 /// A logs folder holding a wakfu.log last written `age` ago.
-fn logs_with_log(root: &PathBuf, name: &str, age: Duration) -> PathBuf {
+fn logs_with_log(root: &Path, name: &str, age: Duration) -> PathBuf {
     let dir = root.join(name);
     fs::create_dir_all(&dir).unwrap();
     let log = fs::File::create(dir.join("wakfu.log")).unwrap();
@@ -61,7 +61,7 @@ fn keeps_a_folder_the_user_chose_or_a_default_with_logs() {
     let root = temp_dir("wakfu-redetect-keep");
     let found = logs_with_log(&root, "found", Duration::from_secs(10));
     let chosen = root.join("chosen-by-hand");
-    assert_eq!(redetected_logs_dir(&chosen, &[found.clone()]), None);
+    assert_eq!(redetected_logs_dir(&chosen, std::slice::from_ref(&found)), None);
 
     let default = logs_with_log(&root, "default", Duration::from_secs(3600));
     assert_eq!(redetected_logs_dir(&default, &[default.clone(), found]), None);

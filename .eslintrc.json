@@ -1,36 +1,22 @@
 {
   "root": true,
-  "env": {
-    "node": true,
-    "es2022": true
-  },
-  "parserOptions": {
-    "ecmaVersion": 2022,
-    "sourceType": "script"
-  },
+  "env": { "node": true, "es2022": true },
+  "parserOptions": { "ecmaVersion": 2022, "sourceType": "script" },
   "extends": "eslint:recommended",
-  "ignorePatterns": [
-    "node_modules/",
-    "dist/",
-    "draft/",
-    "src-tauri/target/",
-    "src-tauri/gen/",
-    "target/"
-  ],
+  "ignorePatterns": ["node_modules/", "dist/", "draft/", "src-tauri/target/", "src-tauri/gen/", "target/"],
   "overrides": [
     {
-      "files": [
-        "ui/**/*.js"
-      ],
-      "env": {
-        "browser": true,
-        "node": false
-      },
-      "globals": {
-        "I18N": "readonly",
-        "t": "readonly",
-        "tn": "readonly"
-      }
+      "files": ["ui/**/*.js"],
+      "env": { "browser": true, "node": false },
+      "globals": { "I18N": "readonly", "t": "readonly", "tn": "readonly" }
+    },
+    {
+      "files": ["ui/farm/*.js", "ui/recap/*.js"],
+      "globals": { "h": "readonly", "fmt": "readonly", "assetUrl": "readonly" }
+    },
+    {
+      "files": ["ui/shared/dom.js"],
+      "rules": { "no-unused-vars": "off" }
     }
   ]
 }

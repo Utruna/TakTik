@@ -144,7 +144,9 @@ pub fn set_logs_dir(app: AppHandle, state: State<AppState>, dir: String) -> Valu
     json!({ "ok": true, "logsDir": logs_dir, "logsDirExists": logs_dir.exists() })
 }
 
+// Tauri requires a Result from async commands that borrow their arguments.
 #[tauri::command]
+#[allow(clippy::result_unit_err)]
 pub async fn browse_logs_dir(app: AppHandle, state: State<'_, AppState>) -> Result<Option<String>, ()> {
     let current = state.core.lock_safe().settings.logs_dir();
     let (tx, rx) = oneshot::channel();
@@ -179,7 +181,9 @@ pub fn show_obs_loader(state: State<AppState>) {
     }
 }
 
+// Tauri requires a Result from async commands that borrow their arguments.
 #[tauri::command]
+#[allow(clippy::result_unit_err)]
 pub async fn set_overlay_port(app: AppHandle, state: State<'_, AppState>, port: Value) -> Result<Value, ()> {
     let _one_change_at_a_time = state.port_change.lock().await;
     let (current, failed) = {

@@ -12,33 +12,6 @@ const shown = new Map();
 let onTop = true;
 
 const pct = (x) => t('common.percent', { n: Math.floor(x * 100) });
-const fmt = (n) => I18N.number(Math.round(n));
-
-/**
- * A ui/ path as an image URL. Under `tauri dev` the pages come from ui/ on
- * disk, without the downloaded pack: its icons come from `pack://` then.
- */
-function assetUrl(path) {
-  const dev = ['127.0.0.1', 'localhost'].includes(location.hostname);
-  if (!dev || !path.startsWith('assets/pack/')) return `../${path}`;
-  return `${navigator.userAgent.includes('Windows') ? 'http://pack.localhost' : 'pack://localhost'}/${path}`;
-}
-
-function h(tag, attrs = {}, ...children) {
-  const svg = ['svg', 'circle'].includes(tag);
-  const node = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value === undefined || value === null || value === false) continue;
-    if (key === 'text') node.textContent = value;
-    else if (key === 'style' && typeof value === 'string') node.setAttribute('style', value);
-    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? '' : value);
-  }
-  for (const child of children.flat()) {
-    if (child !== null && child !== undefined && child !== false) node.append(child);
-  }
-  return node;
-}
 
 /**
  * Whether the list's "Masquer" keeps an item out of the window: hidden
